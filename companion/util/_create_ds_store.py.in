@@ -1,0 +1,29 @@
+import ds_store
+
+store = ds_store.DSStore.open('@LAYOUT_DIR@/.DS_Store', 'w+')
+
+# Icon positions - app on left, Applications alias on right
+store['@APP_DIR_NAME@']['Iloc'] = (130, 80)
+store['Applications']['Iloc'] = (410, 80)
+
+# View options
+store['.DS_Store']['icvp'] = {
+    'arrangeBy': 'none',
+    'backgroundColorRed': 1.0,
+    'backgroundColorGreen': 1.0,
+    'backgroundColorBlue': 1.0,
+    'backgroundType': 0,
+    'gridOffsetX': 0.0,
+    'gridOffsetY': 0.0,
+    'gridSpacing': 100.0,
+    'iconSize': 80.0,
+    'labelOnBottom': True,
+    'scrollPositionX': 0.0,
+    'scrollPositionY': 0.0,
+    'showIconPreview': False,
+    'showItemInfo': False,
+    'textSize': 12.0,
+    'viewOptionsVersion': 1,
+}
+
+store.close()

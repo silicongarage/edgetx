@@ -20,22 +20,26 @@
 #include "keyboard_number.h"
 #include "etx_lv_theme.h"
 
-// Maximum cursor positions: -1=ones, -2=tenths, -3=hundredths, -4=tens, -5=hundreds, -6=thousands
+// Cursor positions: -1=ones, -2=tens, -3=hundreds, -4=thousands, -5=tenths, -6=hundredths
 constexpr int FP16_MAX_DIGITS = 6;
 
-// Step values for cursor positions
+// Step values for cursor positions (baseStep=100)
+// -1 (ones):    step 100 → ±1.00 display change
+// -2 (tens):    step 1000 → ±10.00 display change
+// -3 (hundreds): step 10000 → ±100.00 display change
+// -4 (thousands): step 100000 → ±1000.00 display change
+// -5 (tenths):  step 10 → ±0.10 display change
+// -6 (hundredths): step 1 → ±0.01 display change
 static int getCursorStep(int cursorPos, int baseStep = 1)
 {
   switch (cursorPos) {
-    case -1: return baseStep * 100;   // ones place (step=100 → display ±1.00)
-    case -2: return baseStep * 10;    // tenths place (step=10 → display ±0.10)
-    case -3: return baseStep * 1;     // hundredths place (step=1 → display ±0.01)
-    default: {
-      int power = -(cursorPos + 3);  // -4→1, -5→2, -6→3
-      int mult = 1;
-      for (int i = 0; i < power; i++) mult *= 10;
-      return baseStep * mult;
-    }
+    case -1: return baseStep * 100;       // ones place
+    case -2: return baseStep * 1000;      // tens place
+    case -3: return baseStep * 10000;     // hundreds place
+    case -4: return baseStep * 100000;    // thousands place
+    case -5: return baseStep * 10;        // tenths place
+    case -6: return baseStep * 1;         // hundredths place
+    default: return baseStep;
   }
 }
 
@@ -81,10 +85,17 @@ class DigitArea : public FormField, public Fp16EditCallback
 
   // Get character index for digit cursor position
   // With always-showing sign: "+0123.45" or "-0123.45", decimal is always at index 5
-  // Formula: index = 5 + cursorPos (always monotonic)
+  // Positions are now contiguous: -1=ones(4),-2=tens(3),-3=hundreds(2),-4=thousands(1)
+  //                            -5=tenths(6),-6=hundredths(7)
   uint32_t getCursorCharIndex()
   {
-    return (uint32_t)(5 + m_cursorPos);
+    // Integer side (ones through thousands): index = decimalIdx - cursorPos
+    if (m_cursorPos >= -1 && m_cursorPos <= -4) {
+      return (uint32_t)(5 - m_cursorPos);
+    } else {
+      // Decimal side (tenths, hundredths): index = decimalIdx + (-cursorPos - 3)
+      return (uint32_t)(5 + (-m_cursorPos - 3));
+    }
   }
 
   // Highlight current digit — LVGL cursor shows position when focused+edited
@@ -109,16 +120,14 @@ class DigitArea : public FormField, public Fp16EditCallback
           break;
 
         case EVT_VIRTUAL_KEY_FORWARD:
-          TRACE("FORWARD cursorPos %d -> %d", m_cursorPos, m_cursorPos + 1);
-          if (m_cursorPos < -1) {
+          if (m_cursorPos < -1) {  // >> moves right: tens→ones→tenths→hundredths
             m_cursorPos++;
             update();
           }
           return;
 
         case EVT_VIRTUAL_KEY_BACKWARD:
-          TRACE("BACKWARD cursorPos %d -> %d", m_cursorPos, m_cursorPos - 1);
-          if (m_cursorPos > -FP16_MAX_DIGITS) {
+          if (m_cursorPos > -FP16_MAX_DIGITS) {  // << moves left: hundredths→tenths→ones→tens→hundreds→thousands
             m_cursorPos--;
             update();
           }
