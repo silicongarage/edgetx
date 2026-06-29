@@ -20,20 +20,18 @@
 #include "keyboard_number.h"
 #include "etx_lv_theme.h"
 
-// Maximum cursor positions for digit editing: -1=ones, -2=tenths, -3=hundredths, -4=tens, -5=hundreds, -6=thousands
-constexpr int FP16_MAX_DIGITS = 6;  // Supports up to 9999.99
+// Maximum cursor positions: -1=ones, -2=tenths, -3=hundredths, -4=tens, -5=hundreds, -6=thousands
+constexpr int FP16_MAX_DIGITS = 6;
 
 // Step values for cursor positions
-// Cursor: -1=ones (step*100), -2=tenths (step*10), -3=hundredths (step*1)
-//         -4=thousands (step*1000), etc.
 static int getCursorStep(int cursorPos, int baseStep = 1)
 {
   switch (cursorPos) {
-    case -1: return baseStep * 100;   // ones place
-    case -2: return baseStep * 10;    // tenths place
-    case -3: return baseStep * 1;     // hundredths place
+    case -1: return baseStep * 100;   // ones place (step=100 → display ±1.00)
+    case -2: return baseStep * 10;    // tenths place (step=10 → display ±0.10)
+    case -3: return baseStep * 1;     // hundredths place (step=1 → display ±0.01)
     default: {
-      int power = -(cursorPos + 3);  // -4->1000, -5->10000, etc.
+      int power = -(cursorPos + 3);  // -4→1, -5→2, -6→3
       int mult = 1;
       for (int i = 0; i < power; i++) mult *= 10;
       return baseStep * mult;
@@ -56,7 +54,6 @@ class DigitArea : public FormField, public Fp16EditCallback
     else
       etx_obj_add_style(lvobj, styles->text_align_right, LV_PART_MAIN);
 
-    // Allow encoder acceleration
     lv_obj_add_flag(lvobj, LV_OBJ_FLAG_ENCODER_ACCEL);
 
     setFocusHandler([=](bool focus) {
@@ -82,26 +79,16 @@ class DigitArea : public FormField, public Fp16EditCallback
   }
 #endif
 
-  // Convert digit cursor position to LVGL textarea character index
-  // All indices are strictly monotonic left-to-right.
-  // "0123.45" (decimal at idx 4): -6=thousands(0),-5=hundreds(1),-4=tens(2),-3=ones(3),. (4),-2=tenths(5),-1=hundredths(6)
-  // "-0123.45" (decimal at idx 5): same pattern shifted +1
-  // Decimal places (-2,-3) use offset +2 from decimalIdx; integer places (-1 to -6) use offset +1
+  // Get character index for digit cursor position
+  // With always-showing sign: "+0123.45" or "-0123.45", decimal is always at index 5
+  // Formula: index = 5 + cursorPos (always monotonic)
   uint32_t getCursorCharIndex()
   {
-    int value = m_numEdit->_getValue();
-    bool isNegative = value < 0 && m_numEdit->m_allowSign;
-
-    int decimalIdx = isNegative ? 5 : 4;
-
-    // Integer side: ones/tens/hundreds/thousands (cursorPos -1,-4,-5,-6)
-    if (m_cursorPos >= -1 || m_cursorPos <= -4) {
-      return (uint32_t)(decimalIdx + m_cursorPos + 1);
-    } else {
-      // Decimal side: tenths/hundredths (cursorPos -2,-3)
-      return (uint32_t)(decimalIdx + m_cursorPos + 2);
-    }
+    return (uint32_t)(5 + m_cursorPos);
   }
+
+  // Highlight current digit — LVGL cursor shows position when focused+edited
+  void highlightDigit() { }
 
   void onEvent(event_t event) override
   {
@@ -122,13 +109,11 @@ class DigitArea : public FormField, public Fp16EditCallback
           break;
 
         case EVT_VIRTUAL_KEY_FORWARD:
-          if (m_cursorPos > -FP16_MAX_DIGITS) m_cursorPos--;  // move cursor right (toward hundredths)
-          updateCursor();
+          if (m_cursorPos > -FP16_MAX_DIGITS) m_cursorPos--;  // move right (→ hundredths, tens...)
           return;
 
         case EVT_VIRTUAL_KEY_BACKWARD:
-          if (m_cursorPos < -1) m_cursorPos++;  // move cursor left (toward ones)
-          updateCursor();
+          if (m_cursorPos < -1) m_cursorPos++;  // move left (→ ones)
           return;
 
         case EVT_VIRTUAL_KEY_DEFAULT:
@@ -157,7 +142,6 @@ class DigitArea : public FormField, public Fp16EditCallback
       }
 
       m_numEdit->_setValue(value);
-      // Update display immediately after value change
       lv_label_set_text(m_numEdit->label, m_numEdit->getDisplayVal().c_str());
       update();
     }
@@ -180,34 +164,24 @@ class DigitArea : public FormField, public Fp16EditCallback
   void openKeyboard() { NumberKeyboard::open(this); }
   void directEdit() { FormField::onClicked(); }
 
-  // Update only the cursor position without changing text
-  void updateCursor()
-  {
-    if (lvobj != nullptr) {
-      lv_textarea_set_cursor_pos(lvobj, getCursorCharIndex());
-    }
-  }
+  void updateCursor() { }
 
   void update()
   {
     if (lvobj != nullptr) {
       int value = m_numEdit->_getValue();
-      // Only update text if value actually changed (avoids resetting LVGL cursor)
       if (value != m_lastValue) {
         lv_textarea_set_text(lvobj, m_numEdit->getDisplayVal().c_str());
-        lv_textarea_set_cursor_pos(lvobj, getCursorCharIndex());
         m_lastValue = value;
-      } else {
-        // Text unchanged, just reposition cursor
-        lv_textarea_set_cursor_pos(lvobj, getCursorCharIndex());
       }
+      highlightDigit();
     }
   }
 
  protected:
   DigitEdit* m_numEdit = nullptr;
   int m_cursorPos = -1;  // cursor position: -1=ones, -2=tenths, -3=hundredths
-  int m_lastValue;       // track last displayed value to avoid redundant updates
+  int m_lastValue;       // track last displayed value
 
   void onCancel() override
   {
@@ -282,7 +256,6 @@ void DigitEdit::openEdit()
 #if defined(HARDWARE_KEYS)
     lv_indev_type_t indev_type = lv_indev_get_type(lv_indev_get_act());
     if (indev_type == LV_INDEV_TYPE_POINTER) {
-      // Register this edit with NumberKeyboard for FP16 button handling
       NumberKeyboard::setFp16Field(edit);
       edit->openKeyboard();
     } else {
@@ -298,7 +271,6 @@ void DigitEdit::update()
   if (edit != nullptr) {
     edit->update();
   } else {
-    // Update the label text when not in edit mode
     lv_label_set_text(label, getDisplayVal().c_str());
   }
 }
@@ -307,23 +279,13 @@ std::string DigitEdit::getDisplayVal()
 {
   int value = _getValue();
   
-  // Handle zero case
+  // Handle zero case — always show sign for consistent width
   if (value == 0) {
-    return "0000.00";  // Display with leading zeros for cursor positioning
+    return "+0000.00";  // Scale and Offset both show + prefix
   }
 
-  // Format as FP16 with decimal point: value=100 -> "0001.00", value=-250 -> "-0002.50"
-  std::string result = "";
-  
-  // Add negative sign if needed (only when allowSign is true)
   bool isNegative = value < 0 && m_allowSign;
-  if (isNegative) {
-    result += "-";
-    value = -value;
-  }
-
-  // Format integer with leading zeros and 2 decimal places (FP16_DECIMALS=2)
-  // value is stored as "display_value * 100", so divide by 100
+  
   int integerPart = value / 100;
   int decimalPart = value % 100;
 
@@ -331,7 +293,7 @@ std::string DigitEdit::getDisplayVal()
   if (isNegative) {
     snprintf(buf, sizeof(buf), "-%04d.%02d", integerPart, decimalPart);
   } else {
-    snprintf(buf, sizeof(buf), "%04d.%02d", integerPart, decimalPart);
+    snprintf(buf, sizeof(buf), "+%04d.%02d", integerPart, decimalPart);
   }
 
   return buf;
