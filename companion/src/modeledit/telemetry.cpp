@@ -114,9 +114,12 @@ TelemetrySensorPanel::TelemetrySensorPanel(QWidget *parent, SensorData & sensor,
    ui->prec->setField(sensor.prec);
    connect(ui->prec, SIGNAL(currentDataChanged(int)), this, SLOT(on_precDataChanged()));
    ui->fp16Mode->setField(sensor.useFp16, this);
-   connect(ui->fp16Mode, SIGNAL(currentDataChanged()), this, SLOT(update()));
+   connect(ui->fp16Mode, SIGNAL(currentDataChanged()), this, SLOT(on_fp16ModeChanged()));
    ui->scale->setField(sensor.scale, this);
    connect(ui->scale, SIGNAL(currentDataChanged()), this, SLOT(update()));
+   ui->fp16Offset->setField(sensor.fp16Offset, this);
+   ui->fp16Offset->setAllowSign(true);
+   connect(ui->fp16Offset, SIGNAL(currentDataChanged()), this, SLOT(update()));
    lock = false;
 
    update();
@@ -154,6 +157,7 @@ void TelemetrySensorPanel::update()
    ui->prec->updateValue();
    ui->fp16Mode->updateValue();
    ui->scale->updateValue();
+   ui->fp16Offset->updateValue();
 
    if (sensor.type == SensorData::TELEM_TYPE_CALCULATED) {
     sensor.updateUnit();
@@ -210,12 +214,16 @@ void TelemetrySensorPanel::update()
       if (sensor.useFp16) {
         ui->scaleLabel->setVisible(true);
         ui->scale->setVisible(true);
+        ui->fp16OffsetLabel->setVisible(true);
+        ui->fp16Offset->setVisible(true);
         ui->ratioLabel->hide();
         ui->bladesLabel->hide();
         ui->ratio->hide();
       } else {
         ui->scaleLabel->hide();
         ui->scale->hide();
+        ui->fp16OffsetLabel->hide();
+        ui->fp16Offset->hide();
         if (sensor.unit != SensorData::UNIT_RPMS) {
           ui->ratioLabel->show();
         } else {
@@ -277,6 +285,16 @@ void TelemetrySensorPanel::on_unitDataChanged()
 
 void TelemetrySensorPanel::on_precDataChanged()
 {
+  update();
+}
+
+void TelemetrySensorPanel::on_fp16ModeChanged()
+{
+  if (sensor.useFp16) {
+    // Reset to defaults when entering FP16 mode (ignore legacy ratio/offset values)
+    sensor.scale = 0x3C00;   // FP16 encoding of 1.0 (neutral multiplier)
+    sensor.fp16Offset = 0;   // FP16 encoding of 0.0
+  }
   update();
 }
 

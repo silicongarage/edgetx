@@ -25,6 +25,7 @@
 #include "autocheckbox.h"
 #include "autocombobox.h"
 #include "autodoublespinbox.h"
+#include "fp16spinbox.h"
 #include "autohexspinbox.h"
 #include "autolineedit.h"
 #include "autoprecisioncombobox.h"

@@ -441,10 +441,10 @@ PACK(struct TelemetrySensor {
        uint16_t ratio;      // legacy: 0..MIXSRC_MAX_VALUE (displayed as %)
        int16_t  offset;     // legacy: additive offset
      }) custom);
-     NOBACKUP(PACK(struct {
-       uint16_t scale;      // FP16: half-precision float multiplier
-       int16_t  offset;     // FP16: additive offset
-     }) fp16);
+      NOBACKUP(PACK(struct {
+        uint16_t scale;      // FP16: half-precision float multiplier (stored as uint16_t)
+        uint16_t offset;     // FP16: half-precision additive offset (stored as uint16_t, signed)
+      }) fp16);
     NOBACKUP(PACK(struct {
       uint8_t source;
       uint8_t index;

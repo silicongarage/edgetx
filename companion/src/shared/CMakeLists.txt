@@ -18,6 +18,7 @@ set(${PROJECT_NAME}_NAMES
   autotimeedit
   curveimagewidget
   curvedialog
+  fp16spinbox
   genericpanel
   scrollarea
   textvalidator

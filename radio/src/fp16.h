@@ -100,10 +100,11 @@ static inline float fp16_to_float(uint16_t h)
 }
 
 // FP16 field ranges and display configuration — change these to update all UI defaults in one place
+// Note: FP16 has ~3 significant digits precision, so e.g. 99.99 may round-trip as ~100.00
 
-constexpr int32_t FP16_SCALE_MIN = 1;         // displayed: 0.01
-constexpr int32_t FP16_SCALE_MAX = 100000;    // displayed: 1000.00
-constexpr int32_t FP16_OFFSET_MIN = -100000;  // displayed: -1000.00
-constexpr int32_t FP16_OFFSET_MAX = 100000;   // displayed: +1000.00
-constexpr int32_t FP16_DECIMALS = 2;          // always 2 decimal places
+constexpr int32_t FP16_SCALE_MIN = 1;          // displayed: 0.01
+constexpr int32_t FP16_SCALE_MAX = 999999;     // displayed: 9999.99
+constexpr int32_t FP16_OFFSET_MIN = -999999;   // displayed: -9999.99
+constexpr int32_t FP16_OFFSET_MAX = 999999;    // displayed: +9999.99
+constexpr int32_t FP16_DECIMALS = 2;           // always 2 decimal places
 constexpr int32_t FP16_INTERNAL_MULTIPLIER = 100; // step value divisor for internal int representation

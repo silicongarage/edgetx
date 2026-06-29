@@ -72,6 +72,7 @@ class TelemetrySensorPanel: public ModelPanel
     void on_formulaDataChanged();
     void on_unitDataChanged();
     void on_precDataChanged();
+    void on_fp16ModeChanged();
 
   private:
     Ui::TelemetrySensor * ui;

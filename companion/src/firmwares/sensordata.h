@@ -178,6 +178,7 @@ class SensorData {
     int offset;
     bool useFp16;
     unsigned int scale;
+    unsigned int fp16Offset;
 
     // for consumption
     unsigned int amps;
