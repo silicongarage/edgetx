@@ -32,7 +32,7 @@ static int getCursorStep(int cursorPos, int baseStep = 1)
   }
 }
 
-class DigitArea : public FormField
+class DigitArea : public FormField, public Fp16EditCallback
 {
  public:
   DigitArea(DigitEdit* parent, const rect_t& rect) :
@@ -171,6 +171,17 @@ class DigitArea : public FormField
         break;
     }
   }
+
+  // Fp16EditCallback interface implementations for NumberKeyboard
+  void decLarge() override { onEvent(EVT_VIRTUAL_KEY_BACKWARD); }
+  void decSmall() override { onEvent(EVT_VIRTUAL_KEY_MINUS); }
+  void incSmall() override { onEvent(EVT_VIRTUAL_KEY_PLUS); }
+  void incLarge() override { onEvent(EVT_VIRTUAL_KEY_FORWARD); }
+  void setMIN() override { onEvent(EVT_VIRTUAL_KEY_MIN); }
+  void setMAX() override { onEvent(EVT_VIRTUAL_KEY_MAX); }
+  void setDEF() override { onEvent(EVT_VIRTUAL_KEY_DEFAULT); }
+  void changeSign() override { onEvent(EVT_VIRTUAL_KEY_SIGN); }
+
 };
 
 DigitEdit::DigitEdit(Window* parent, const rect_t& rect, int vmin, int vmax,
@@ -212,6 +223,8 @@ void DigitEdit::openEdit()
 #if defined(HARDWARE_KEYS)
     lv_indev_type_t indev_type = lv_indev_get_type(lv_indev_get_act());
     if (indev_type == LV_INDEV_TYPE_POINTER) {
+      // Register this edit with NumberKeyboard for FP16 button handling
+      NumberKeyboard::setFp16Field(edit);
       edit->openKeyboard();
     } else {
       edit->directEdit();

@@ -19,6 +19,7 @@
 #pragma once
 
 #include "keyboard_base.h"
+class Fp16EditCallback;
 
 class NumberKeyboard : public Keyboard
 {
@@ -31,6 +32,7 @@ class NumberKeyboard : public Keyboard
 #endif
 
   static void open(FormField* field);
+  static void setFp16Field(Fp16EditCallback* edit);
 
   void handleEvent(const char* btn);
 

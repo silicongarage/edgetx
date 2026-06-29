@@ -17,6 +17,14 @@
  */
 
 #include "keyboard_number.h"
+#include "keyboard_fp16.h"
+
+static Fp16EditCallback* _fp16Edit = nullptr;
+
+void NumberKeyboard::setFp16Field(Fp16EditCallback* edit)
+{
+  _fp16Edit = edit;
+}
 
 #include "numberedit.h"
 
@@ -71,42 +79,50 @@ void NumberKeyboard::handleEvent(const char* btn)
 
 void NumberKeyboard::decLarge()
 {
-  ((NumberEdit*)field)->onEvent(EVT_VIRTUAL_KEY_BACKWARD);
+  if (_fp16Edit) { _fp16Edit->decLarge(); }
+  else { ((NumberEdit*)field)->onEvent(EVT_VIRTUAL_KEY_BACKWARD); }
 }
 
 void NumberKeyboard::decSmall()
 {
-  ((NumberEdit*)field)->onEvent(EVT_VIRTUAL_KEY_MINUS);
+  if (_fp16Edit) { _fp16Edit->decSmall(); }
+  else { ((NumberEdit*)field)->onEvent(EVT_VIRTUAL_KEY_MINUS); }
 }
 
 void NumberKeyboard::incSmall()
 {
-  ((NumberEdit*)field)->onEvent(EVT_VIRTUAL_KEY_PLUS);
+  if (_fp16Edit) { _fp16Edit->incSmall(); }
+  else { ((NumberEdit*)field)->onEvent(EVT_VIRTUAL_KEY_PLUS); }
 }
 
 void NumberKeyboard::incLarge()
 {
-  ((NumberEdit*)field)->onEvent(EVT_VIRTUAL_KEY_FORWARD);
+  if (_fp16Edit) { _fp16Edit->incLarge(); }
+  else { ((NumberEdit*)field)->onEvent(EVT_VIRTUAL_KEY_FORWARD); }
 }
 
 void NumberKeyboard::setMIN()
 {
-  ((NumberEdit*)field)->onEvent(EVT_VIRTUAL_KEY_MIN);
+  if (_fp16Edit) { _fp16Edit->setMIN(); }
+  else { ((NumberEdit*)field)->onEvent(EVT_VIRTUAL_KEY_MIN); }
 }
 
 void NumberKeyboard::setMAX()
 {
-  ((NumberEdit*)field)->onEvent(EVT_VIRTUAL_KEY_MAX);
+  if (_fp16Edit) { _fp16Edit->setMAX(); }
+  else { ((NumberEdit*)field)->onEvent(EVT_VIRTUAL_KEY_MAX); }
 }
 
 void NumberKeyboard::setDEF()
 {
-  ((NumberEdit*)field)->onEvent(EVT_VIRTUAL_KEY_DEFAULT);
+  if (_fp16Edit) { _fp16Edit->setDEF(); }
+  else { ((NumberEdit*)field)->onEvent(EVT_VIRTUAL_KEY_DEFAULT); }
 }
 
 void NumberKeyboard::changeSign()
 {
-  ((NumberEdit*)field)->onEvent(EVT_VIRTUAL_KEY_SIGN);
+  if (_fp16Edit) { _fp16Edit->changeSign(); }
+  else { ((NumberEdit*)field)->onEvent(EVT_VIRTUAL_KEY_SIGN); }
 }
 
 #if defined(HARDWARE_KEYS)

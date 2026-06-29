@@ -21,6 +21,7 @@
 #include "form.h"
 #include "button.h"
 #include <functional>
+#include "keyboard_fp16.h"
 
 class DigitArea;
 
