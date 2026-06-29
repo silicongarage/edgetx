@@ -46,7 +46,8 @@ class DigitArea : public FormField, public Fp16EditCallback
  public:
   DigitArea(DigitEdit* parent, const rect_t& rect) :
       FormField(parent, rect, etx_textarea_create),
-      m_numEdit(parent)
+      m_numEdit(parent),
+      m_lastValue(-9999999)  // Force initial update
   {
     lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_CLICK_FOCUSABLE);
 
@@ -79,6 +80,25 @@ class DigitArea : public FormField, public Fp16EditCallback
   }
 #endif
 
+  // Convert digit cursor position (-1=ones, -2=tenths, -3=hundredths...)
+  // to LVGL textarea character index
+  uint32_t getCursorCharIndex()
+  {
+    int value = m_numEdit->_getValue();
+    bool isNegative = value < 0 && m_numEdit->m_allowSign;
+
+    // Position mapping for "0001.23":
+    // Index: 01234567
+    //        0001.23
+    // -1 (ones) -> index 4
+    // -2 (tenths) -> index 5
+    // -3 (hundredths) -> index 6
+    // For negative: "-0001.23" indices shift by +1
+
+    int offset = isNegative ? 5 : 4;
+    return (uint32_t)(offset - m_cursorPos);
+  }
+
   void onEvent(event_t event) override
   {
     TRACE_WINDOWS("%s received event 0x%X", getWindowDebugString().c_str(),
@@ -99,12 +119,12 @@ class DigitArea : public FormField, public Fp16EditCallback
 
         case EVT_VIRTUAL_KEY_FORWARD:
           if (m_cursorPos > -FP16_MAX_DIGITS) m_cursorPos--;  // move cursor right (toward hundredths)
-          update();
+          updateCursor();
           return;
 
         case EVT_VIRTUAL_KEY_BACKWARD:
           if (m_cursorPos < -1) m_cursorPos++;  // move cursor left (toward ones)
-          update();
+          updateCursor();
           return;
 
         case EVT_VIRTUAL_KEY_DEFAULT:
@@ -156,15 +176,34 @@ class DigitArea : public FormField, public Fp16EditCallback
   void openKeyboard() { NumberKeyboard::open(this); }
   void directEdit() { FormField::onClicked(); }
 
+  // Update only the cursor position without changing text
+  void updateCursor()
+  {
+    if (lvobj != nullptr) {
+      lv_textarea_set_cursor_pos(lvobj, getCursorCharIndex());
+    }
+  }
+
   void update()
   {
-    if (lvobj != nullptr)
-      lv_textarea_set_text(lvobj, m_numEdit->getDisplayVal().c_str());
+    if (lvobj != nullptr) {
+      int value = m_numEdit->_getValue();
+      // Only update text if value actually changed (avoids resetting LVGL cursor)
+      if (value != m_lastValue) {
+        lv_textarea_set_text(lvobj, m_numEdit->getDisplayVal().c_str());
+        lv_textarea_set_cursor_pos(lvobj, getCursorCharIndex());
+        m_lastValue = value;
+      } else {
+        // Text unchanged, just reposition cursor
+        lv_textarea_set_cursor_pos(lvobj, getCursorCharIndex());
+      }
+    }
   }
 
  protected:
   DigitEdit* m_numEdit = nullptr;
   int m_cursorPos = -1;  // cursor position: -1=ones, -2=tenths, -3=hundredths
+  int m_lastValue;       // track last displayed value to avoid redundant updates
 
   void onCancel() override
   {
