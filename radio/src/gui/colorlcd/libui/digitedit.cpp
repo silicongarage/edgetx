@@ -20,27 +20,23 @@
 #include "keyboard_number.h"
 #include "etx_lv_theme.h"
 
-// Cursor positions: -1=ones, -2=tens, -3=hundreds, -4=thousands, -5=tenths, -6=hundredths
+// Cursor positions: -1=hundredths, -2=tenths, -3=ones, -4=tens, -5=hundreds, -6=thousands
+// << goes LEFT (more significant): ones→tens→hundreds→thousands (cursorPos--: -3 to -6)
+// >> goes RIGHT (less significant): thousands→ones→tenths→hundredths (cursorPos++: -6 to -1)
 constexpr int FP16_MAX_DIGITS = 6;
 
-// Step values for cursor positions (baseStep=100)
-// -1 (ones):    step 100 → ±1.00 display change
-// -2 (tens):    step 1000 → ±10.00 display change
-// -3 (hundreds): step 10000 → ±100.00 display change
-// -4 (thousands): step 100000 → ±1000.00 display change
-// -5 (tenths):  step 10 → ±0.10 display change
-// -6 (hundredths): step 1 → ±0.01 display change
-static int getCursorStep(int cursorPos, int baseStep = 1)
+// Lookup tables indexed by cursor position (absolute value of cursorPos)
+static const int cursorStepTable[]   = {0, 1, 10, 100, 1000, 10000, 100000};
+static const int cursorCharIndex[]   = {0, 7, 6, 4, 3, 2, 1};
+
+static int getCursorStep(int cursorPos)
 {
-  switch (cursorPos) {
-    case -1: return baseStep * 100;       // ones place
-    case -2: return baseStep * 1000;      // tens place
-    case -3: return baseStep * 10000;     // hundreds place
-    case -4: return baseStep * 100000;    // thousands place
-    case -5: return baseStep * 10;        // tenths place
-    case -6: return baseStep * 1;         // hundredths place
-    default: return baseStep;
-  }
+  return cursorStepTable[-cursorPos];
+}
+
+static uint32_t getCursorCharIndex(int cursorPos)
+{
+  return cursorCharIndex[-cursorPos];
 }
 
 class DigitArea : public FormField, public Fp16EditCallback
@@ -83,19 +79,10 @@ class DigitArea : public FormField, public Fp16EditCallback
   }
 #endif
 
-  // Get character index for digit cursor position
-  // With always-showing sign: "+0123.45" or "-0123.45", decimal is always at index 5
-  // Positions are now contiguous: -1=ones(4),-2=tens(3),-3=hundreds(2),-4=thousands(1)
-  //                            -5=tenths(6),-6=hundredths(7)
+  // Get character index for digit cursor position via lookup table
   uint32_t getCursorCharIndex()
   {
-    // Integer side (ones through thousands): index = decimalIdx - cursorPos
-    if (m_cursorPos >= -1 && m_cursorPos <= -4) {
-      return (uint32_t)(5 - m_cursorPos);
-    } else {
-      // Decimal side (tenths, hundredths): index = decimalIdx + (-cursorPos - 3)
-      return (uint32_t)(5 + (-m_cursorPos - 3));
-    }
+    return ::getCursorCharIndex(m_cursorPos);
   }
 
   // Highlight current digit — LVGL cursor shows position when focused+edited
