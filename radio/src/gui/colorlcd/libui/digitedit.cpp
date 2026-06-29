@@ -20,8 +20,8 @@
 #include "keyboard_number.h"
 #include "etx_lv_theme.h"
 
-// Maximum cursor positions for digit editing: -1=ones, -2=tenths, -3=hundredths, -4=thousands, etc.
-constexpr int FP16_MAX_DIGITS = 5;  // Supports up to 9999.99
+// Maximum cursor positions for digit editing: -1=ones, -2=tenths, -3=hundredths, -4=tens, -5=hundreds, -6=thousands
+constexpr int FP16_MAX_DIGITS = 6;  // Supports up to 9999.99
 
 // Step values for cursor positions
 // Cursor: -1=ones (step*100), -2=tenths (step*10), -3=hundredths (step*1)
@@ -67,6 +67,8 @@ class DigitArea : public FormField, public Fp16EditCallback
       }
     });
 
+    lv_obj_add_event_cb(lvobj, digitedit_cb, LV_EVENT_KEY, this);
+
     update();
   }
 
@@ -80,23 +82,24 @@ class DigitArea : public FormField, public Fp16EditCallback
   }
 #endif
 
-  // Convert digit cursor position (-1=ones, -2=tenths, -3=hundredths...)
-  // to LVGL textarea character index
+  // Convert digit cursor position to LVGL textarea character index
+  // Positive "0012.34": -1=ones(4), -2=tenths(5), -3=hundredths(6), -4=tens(2), -5=hundreds(1)
+  // Negative "-0012.34": same positions +1 index for the sign character
   uint32_t getCursorCharIndex()
   {
     int value = m_numEdit->_getValue();
     bool isNegative = value < 0 && m_numEdit->m_allowSign;
 
-    // Position mapping for "0001.23":
-    // Index: 01234567
-    //        0001.23
-    // -1 (ones) -> index 4
-    // -2 (tenths) -> index 5
-    // -3 (hundredths) -> index 6
-    // For negative: "-0001.23" indices shift by +1
+    int baseRight = isNegative ? 5 : 4;   // ones position index (right of decimal)
+    int baseLeft = isNegative ? 3 : 2;     // tens position index (left of decimal)
 
-    int offset = isNegative ? 5 : 4;
-    return (uint32_t)(offset - m_cursorPos);
+    if (m_cursorPos > -4) {
+      // tenths/hundredths: index increases as cursor goes right
+      return (uint32_t)(baseRight + m_cursorPos + 2);
+    } else {
+      // tens/hundreds/thousands: index decreases as cursor goes left
+      return (uint32_t)(baseLeft + m_cursorPos - 1);
+    }
   }
 
   void onEvent(event_t event) override
