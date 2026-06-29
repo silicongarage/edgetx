@@ -207,12 +207,18 @@ void DigitEdit::openEdit()
   }
   edit->update();
   edit->show();
+  lv_group_focus_obj(edit->getLvObj());
 
 #if defined(HARDWARE_KEYS)
-    if (edit != nullptr) {
-      edit->show();
+    lv_indev_type_t indev_type = lv_indev_get_type(lv_indev_get_act());
+    if (indev_type == LV_INDEV_TYPE_POINTER) {
+      edit->openKeyboard();
+    } else {
+      edit->directEdit();
     }
 #endif
+
+  lv_obj_add_state(lvobj, LV_STATE_FOCUSED);
 }
 
 void DigitEdit::update()
@@ -229,11 +235,12 @@ std::string DigitEdit::getDisplayVal()
 {
   int value = _getValue();
   
-  // Format as integer with cursor position indicating decimal place
+  // Handle zero case
   if (value == 0) {
-    return "0";
+    return "0.00";
   }
 
+  // Format as FP16 with decimal point: value=100 -> "1.00", value=-250 -> "-2.50"
   std::string result = "";
   
   // Add negative sign if needed (only when allowSign is true)
@@ -243,31 +250,17 @@ std::string DigitEdit::getDisplayVal()
     value = -value;
   }
 
-  // Format the integer value with decimal point based on cursor position
-  char buf[16];
-  snprintf(buf, sizeof(buf), "%d", value);
-  
-  int len = strlen(buf);
-  
-  // Default cursor position is -1 (ones place), so decimal goes after last digit
-  int dotPos = len;  // where to insert decimal point
-  
-  if (dotPos == 0) {
-    // Value is small enough that decimal point goes before all digits
-    result += "0";
-    result += ".";
-    // Pad with zeros to fit the decimal places needed
-    int extra = -(-1) - len;  // cursor is -1, so we need at least 1 digit after decimal
-    for (int i = 0; i < extra && i < 2; i++) result += "0";
-    result += buf;
+  // Format integer with 2 decimal places (FP16_DECIMALS=2)
+  // value is stored as "display_value * 100", so divide by 100
+  int integerPart = value / 100;
+  int decimalPart = value % 100;
+
+  char buf[32];
+  if (isNegative) {
+    snprintf(buf, sizeof(buf), "-%d.%02d", integerPart, decimalPart);
   } else {
-    // Decimal point goes within or after the digits
-    for (int i = 0; i < dotPos && i < len; i++) result += buf[i];
-    if (dotPos < len) {
-      result += ".";
-      for (int i = dotPos; i < len; i++) result += buf[i];
-    }
+    snprintf(buf, sizeof(buf), "%d.%02d", integerPart, decimalPart);
   }
 
-  return result;
+  return buf;
 }
