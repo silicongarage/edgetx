@@ -83,23 +83,26 @@ class DigitArea : public FormField, public Fp16EditCallback
 #endif
 
   // Convert digit cursor position to LVGL textarea character index
-  // Positive "0012.34": -1=ones(4), -2=tenths(5), -3=hundredths(6), -4=tens(2), -5=hundreds(1)
-  // Negative "-0012.34": same positions +1 index for the sign character
+  // Decimal point is at index 4 (positive) or 5 (negative).
+  // All indices are monotonic left-to-right.
+  // "0123.45":    -6(0),-5(1),-4(2),-3(3=ones),. (4),-2(5=tenths),-1(6=hundredths)
+  // "-0123.45":   -(0),-6(1),-5(2),-4(3=ones),. (4),-3(5=tenths),-2(6=hundredths)
   uint32_t getCursorCharIndex()
   {
     int value = m_numEdit->_getValue();
     bool isNegative = value < 0 && m_numEdit->m_allowSign;
 
-    int baseRight = isNegative ? 5 : 4;   // ones position index (right of decimal)
-    int baseLeft = isNegative ? 3 : 2;     // tens position index (left of decimal)
+    // Decimal point index: 4 for positive, 5 for negative
+    int decimalIdx = isNegative ? 5 : 4;
 
-    if (m_cursorPos > -4) {
-      // tenths/hundredths: index increases as cursor goes right
-      return (uint32_t)(baseRight + m_cursorPos + 2);
-    } else {
-      // tens/hundreds/thousands: index decreases as cursor goes left
-      return (uint32_t)(baseLeft + m_cursorPos - 1);
-    }
+    // All positions: index = decimalIdx + cursorPos
+    // -1 (ones)     -> decimalIdx + (-1) = decimalIdx - 1
+    // -2 (tenths)   -> decimalIdx + (-2) = decimalIdx - 2
+    // -3 (hundredths)-> decimalIdx + (-3) = decimalIdx - 3
+    // -4 (tens)     -> decimalIdx + (-4) = decimalIdx - 4
+    // -5 (hundreds) -> decimalIdx + (-5) = decimalIdx - 5
+    // -6 (thousands)-> decimalIdx + (-6) = decimalIdx - 6
+    return (uint32_t)(decimalIdx + m_cursorPos);
   }
 
   void onEvent(event_t event) override
