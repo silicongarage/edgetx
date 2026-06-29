@@ -27,6 +27,8 @@
 #include "page.h"
 #include "sourcechoice.h"
 #include "etx_lv_theme.h"
+#include "fp16.h"
+#include "digitedit.h"
 
 #define SET_DIRTY() storageDirty(EE_MODEL)
 
@@ -374,6 +376,9 @@ class SensorEditWindow : public SubPage
     P_ID,
     P_UNIT,
     P_PREC,
+    P_FP16MODE,
+    P_SCALE,
+    P_FP16OFFSET,
     P_CELLSENSOR,
     P_GPSSENSOR,
     P_CURRENTSENSOR,
@@ -396,6 +401,9 @@ class SensorEditWindow : public SubPage
   };
 
   Window* paramLines[P_COUNT] = {};
+
+  DigitEdit* scaleDigitEdit = nullptr;
+  DigitEdit* offsetDigitEdit = nullptr;
 
   void buildHeader(Window* window)
   {
@@ -478,11 +486,30 @@ class SensorEditWindow : public SubPage
       } else {
         if (sensor->unit == UNIT_RPMS) {
           paramLines[P_BLADES]->show();
-        } else {
-          paramLines[P_RATIO]->show();
         }
       }
     }
+
+    if (sensor->type == TELEM_TYPE_CUSTOM && sensor->unit < UNIT_FIRST_VIRTUAL) {
+      paramLines[P_FP16MODE]->show();
+    }
+
+    // Show/hide FP16 vs legacy fields based on mode (runs during both buildBody and updateSensorParameters)
+    if (sensor->useFp16) {
+      paramLines[P_SCALE]->show();
+      paramLines[P_FP16OFFSET]->show();
+      // Hide Ratio completely when in FP16 mode
+      paramLines[P_RATIO]->hide();
+      lv_obj_add_flag(paramLines[P_RATIO]->getLvObj(), LV_OBJ_FLAG_HIDDEN);
+      paramLines[P_OFFSET]->hide();
+    } else {
+      paramLines[P_SCALE]->hide();
+      paramLines[P_FP16OFFSET]->hide();
+      lv_obj_clear_flag(paramLines[P_RATIO]->getLvObj(), LV_OBJ_FLAG_HIDDEN);
+      paramLines[P_RATIO]->show();
+    }
+
+    // P_OFFSET is handled below in the main show/hide block for non-FP16 mode
 
     if (!(sensor->unit == UNIT_GPS || sensor->unit == UNIT_DATETIME ||
           sensor->unit == UNIT_CELLS ||
@@ -499,8 +526,11 @@ class SensorEditWindow : public SubPage
         }
       } else if (sensor->unit == UNIT_RPMS) {
         paramLines[P_MULT]->show();
-      } else {
+      } else if (!sensor->useFp16) {
+        // Show legacy offset only when NOT in FP16 mode
         paramLines[P_OFFSET]->show();
+      } else {
+        // FP16 mode - offset handled by P_FP16OFFSET above
       }
     }
 
@@ -613,6 +643,60 @@ class SensorEditWindow : public SubPage
                       telemetryItems[index].clear();
                       updateSensorParameters();
                     });
+        });
+
+    paramLines[P_FP16MODE] = setupLine(STR_FP16MODE, [=](Window* parent, coord_t x, coord_t y) {
+           new ToggleSwitch(parent, {x, y, 0, 0},
+                           [=]() { return (uint8_t)sensor->useFp16; },
+                           [=](uint8_t newValue) {
+                             sensor->useFp16 = newValue;
+                             if (newValue) {
+                               sensor->fp16.scale = float_to_fp16(1.0f);
+                               sensor->fp16.offset = 0;
+                             } else {
+                               sensor->custom.ratio = 1;
+                               sensor->custom.offset = 0;
+                             }
+                              SET_DIRTY();
+                              telemetryItems[index].clear();
+                              updateSensorParameters();
+                              // Refresh DigitEdit displays after FP16 mode change
+                              if (scaleDigitEdit) scaleDigitEdit->update();
+                              if (offsetDigitEdit) offsetDigitEdit->update();
+                              // Prevent Ratio from entering edit mode after rebuild
+                              lv_group_focus_obj(body->getLvObj());
+                           });
+         });
+
+    paramLines[P_SCALE] = setupLine(STR_SCALE, [=](Window* parent, coord_t x, coord_t y) {
+          scaleDigitEdit = new DigitEdit(
+              parent, {x, y, NUM_EDIT_W, 0},
+              FP16_SCALE_MIN, FP16_SCALE_MAX,
+              [=]() -> int { return (int)(fp16_to_float(sensor->fp16.scale) * FP16_INTERNAL_MULTIPLIER); },
+              [=](int value) {
+                sensor->fp16.scale = float_to_fp16((float)value / FP16_INTERNAL_MULTIPLIER);
+                sensor->useFp16 = (sensor->fp16.scale != 0);
+                SET_DIRTY();
+                telemetryItems[index].clear();
+              },
+               RIGHT);
+          scaleDigitEdit->setDefault(FP16_INTERNAL_MULTIPLIER); // DEF = 1.00
+          scaleDigitEdit->setAllowSign(false); // Scale is always positive
+        });
+
+    paramLines[P_FP16OFFSET] = setupLine(STR_OFFSET, [=](Window* parent, coord_t x, coord_t y) {
+          offsetDigitEdit = new DigitEdit(
+              parent, {x, y, NUM_EDIT_W, 0},
+              FP16_OFFSET_MIN, FP16_OFFSET_MAX,
+              [=]() -> int { return (int)(fp16_to_float(sensor->fp16.offset) * FP16_INTERNAL_MULTIPLIER); },
+              [=](int value) {
+                sensor->fp16.offset = float_to_fp16((float)value / FP16_INTERNAL_MULTIPLIER);
+                SET_DIRTY();
+                telemetryItems[index].clear();
+              },
+              RIGHT);
+           offsetDigitEdit->setDefault(0); // DEF = 0.00
+          offsetDigitEdit->setAllowSign(true); // Offset can be negative
         });
 
     paramLines[P_CELLSENSOR] = setupLine(STR_CELLSENSOR, [=](Window* parent, coord_t x, coord_t y) {
