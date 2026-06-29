@@ -261,14 +261,19 @@ void DigitEdit::openEdit()
   lv_group_focus_obj(edit->getLvObj());
   lv_obj_add_state(edit->getLvObj(), LV_STATE_EDITED);
 
+  // Always set FP16 field so NumberKeyboard buttons work (<<, >>, +, -)
+  NumberKeyboard::setFp16Field(edit);
+
 #if defined(HARDWARE_KEYS)
     lv_indev_type_t indev_type = lv_indev_get_type(lv_indev_get_act());
     if (indev_type == LV_INDEV_TYPE_POINTER) {
-      NumberKeyboard::setFp16Field(edit);
       edit->openKeyboard();
     } else {
       edit->directEdit();
     }
+#else
+    // Simulator: always open keyboard for pointer input
+    edit->openKeyboard();
 #endif
 
   lv_obj_add_state(lvobj, LV_STATE_FOCUSED);
