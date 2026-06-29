@@ -20,15 +20,24 @@
 #include "keyboard_number.h"
 #include "etx_lv_theme.h"
 
-// Step values for cursor positions (for FP16 mode with DECIMALS=2)
+// Maximum cursor positions for digit editing: -1=ones, -2=tenths, -3=hundredths, -4=thousands, etc.
+constexpr int FP16_MAX_DIGITS = 5;  // Supports up to 9999.99
+
+// Step values for cursor positions
 // Cursor: -1=ones (step*100), -2=tenths (step*10), -3=hundredths (step*1)
+//         -4=thousands (step*1000), etc.
 static int getCursorStep(int cursorPos, int baseStep = 1)
 {
   switch (cursorPos) {
-    case -1: return baseStep * 100; // ones place
-    case -2: return baseStep * 10;  // tenths place
-    case -3: return baseStep * 1;   // hundredths place
-    default: return baseStep;
+    case -1: return baseStep * 100;   // ones place
+    case -2: return baseStep * 10;    // tenths place
+    case -3: return baseStep * 1;     // hundredths place
+    default: {
+      int power = -(cursorPos + 3);  // -4->1000, -5->10000, etc.
+      int mult = 1;
+      for (int i = 0; i < power; i++) mult *= 10;
+      return baseStep * mult;
+    }
   }
 }
 
@@ -89,11 +98,13 @@ class DigitArea : public FormField, public Fp16EditCallback
           break;
 
         case EVT_VIRTUAL_KEY_FORWARD:
-          if (m_cursorPos > -3) m_cursorPos--;  // move cursor right (toward hundredths)
+          if (m_cursorPos > -FP16_MAX_DIGITS) m_cursorPos--;  // move cursor right (toward hundredths)
+          update();
           return;
 
         case EVT_VIRTUAL_KEY_BACKWARD:
           if (m_cursorPos < -1) m_cursorPos++;  // move cursor left (toward ones)
+          update();
           return;
 
         case EVT_VIRTUAL_KEY_DEFAULT:
@@ -253,10 +264,10 @@ std::string DigitEdit::getDisplayVal()
   
   // Handle zero case
   if (value == 0) {
-    return "0.00";
+    return "0001.00";  // Display with leading zeros for cursor positioning
   }
 
-  // Format as FP16 with decimal point: value=100 -> "1.00", value=-250 -> "-2.50"
+  // Format as FP16 with decimal point: value=100 -> "0001.00", value=-250 -> "-0002.50"
   std::string result = "";
   
   // Add negative sign if needed (only when allowSign is true)
@@ -266,16 +277,16 @@ std::string DigitEdit::getDisplayVal()
     value = -value;
   }
 
-  // Format integer with 2 decimal places (FP16_DECIMALS=2)
+  // Format integer with leading zeros and 2 decimal places (FP16_DECIMALS=2)
   // value is stored as "display_value * 100", so divide by 100
   int integerPart = value / 100;
   int decimalPart = value % 100;
 
   char buf[32];
   if (isNegative) {
-    snprintf(buf, sizeof(buf), "-%d.%02d", integerPart, decimalPart);
+    snprintf(buf, sizeof(buf), "-%04d.%02d", integerPart, decimalPart);
   } else {
-    snprintf(buf, sizeof(buf), "%d.%02d", integerPart, decimalPart);
+    snprintf(buf, sizeof(buf), "%04d.%02d", integerPart, decimalPart);
   }
 
   return buf;
