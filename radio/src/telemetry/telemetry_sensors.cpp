@@ -23,6 +23,7 @@
 #define _USE_MATH_DEFINES
 #include <math.h>
 
+#include "fp16.h"
 #include "spektrum.h"
 
 #if defined(CROSSFIRE)
@@ -716,30 +717,28 @@ int32_t convertTelemetryValue(int32_t value, uint8_t unit, uint8_t prec, uint8_t
 
 int32_t TelemetrySensor::getValue(int32_t value, uint8_t unit, uint8_t prec) const
 {
-  if (type == TELEM_TYPE_CUSTOM && custom.ratio) {
-    /*  farzu:  Not needed, scaling work properly for the 3 types of prec without it  
-    if (this->prec == 2) {
-      value *= 10;
-      prec = 2;
+  if (type == TELEM_TYPE_CUSTOM) {
+    if (useFp16 && fp16.scale) {
+      // FP16 method: result = raw_value * scale + offset
+      float scaledValue = value * fp16_to_float(fp16.scale);
+      value = (int32_t)(scaledValue + fp16.offset);
+    } else if (custom.ratio) {
+      // Legacy method: result = (ratio * raw / 255) + offset
+      value = (custom.ratio * value + 122) / 255;  //  122/255 (0.48) is to aproximate up (ceiling) 
+      value += custom.offset;
+    } else {
+      // No scaling, just apply offset
+      value += custom.offset;
     }
-    else {
-      prec = 1;
+
+    if (value < 0 && onlyPositive) {
+      value = 0;
     }
-    */
-    
-    value = (custom.ratio * value + 122) / 255;  //  122/255 (0.48) is to aproximate up (ceiling) 
   }
 
   // Does it needs any conversion ? 
   if ((unit != this->unit) || (prec != this->prec)) {
     value = convertTelemetryValue(value, unit, prec, this->unit, this->prec);
-  }
-
-  if (type == TELEM_TYPE_CUSTOM) {
-    value += custom.offset;
-    if (value < 0 && onlyPositive) {
-      value = 0;
-    }
   }
 
   return value;

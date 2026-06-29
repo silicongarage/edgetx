@@ -1214,6 +1214,7 @@
 #define TR_AUTOOFFSET                  "Авто смещ"
 #define TR_ONLYPOSITIVE                "Положител"
 #define TR_FILTER                      "Фильтр"
+#define TR_FP16MODE                   "FP16 Mode"
 #define TR_TELEMETRYFULL               TR("Слоты заняты!", "Слоты заняты!")
 #define TR_IGNORE_INSTANCE             TR("Нет инстанса", "Игнор инстансы")
 #define TR_SHOW_INSTANCE_ID            "Показать ID инстанса"

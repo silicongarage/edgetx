@@ -1259,6 +1259,7 @@
 #define TR_AUTOOFFSET                     "자동 오프셋"
 #define TR_ONLYPOSITIVE                   "양수만"
 #define TR_FILTER                         "필터"
+#define TR_FP16MODE                   "FP16 Mode"
 #define TR_TELEMETRYFULL                  TR("슬롯 가득 참!", "텔레메트리 슬롯이 모두 찼습니다!")
 #define TR_IGNORE_INSTANCE                TR("인스턴스 무시", "인스턴스 무시")
 #define TR_SHOW_INSTANCE_ID               "인스턴스 ID 표시"

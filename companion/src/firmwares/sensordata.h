@@ -176,6 +176,8 @@ class SensorData {
     // for custom sensors
     unsigned int ratio;
     int offset;
+    bool useFp16;
+    unsigned int scale;
 
     // for consumption
     unsigned int amps;

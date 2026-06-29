@@ -42,6 +42,7 @@
 #define LEADING0                       0x10u
 #define PREC1                          0x20u
 #define PREC2                          0x30u
+#define PREC3                          0x40u
 #define MODE(flags)                    ((((int8_t)(flags) & 0x30) - 0x10) >> 4)
 
 /* telemetry flags */

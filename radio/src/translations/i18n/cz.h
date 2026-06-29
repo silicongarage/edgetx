@@ -1215,6 +1215,7 @@
 #define TR_AUTOOFFSET                  "Auto offset"
 #define TR_ONLYPOSITIVE                "Jen kladné"
 #define TR_FILTER                      "Filtr"
+#define TR_FP16MODE                   "FP16 Mode"
 #define TR_TELEMETRYFULL               "Všechny sloty jsou plné!"
 #define TR_IGNORE_INSTANCE             TR("Chybné ID", "Ignoruj chyby ID")
 #define TR_SHOW_INSTANCE_ID            "Zobrazit ID instance"

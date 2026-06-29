@@ -379,11 +379,53 @@
      </property>
     </widget>
    </item>
-   <item>
-    <widget class="AutoComboBox" name="prec"/>
-   </item>
-   <item>
-    <widget class="QLabel" name="ratioLabel">
+    <item>
+     <widget class="AutoComboBox" name="prec"/>
+    </item>
+    <item>
+     <widget class="AutoCheckBox" name="fp16Mode">
+      <property name="text">
+       <string>FP16 Mode</string>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QLabel" name="scaleLabel">
+      <property name="sizePolicy">
+       <sizepolicy hsizetype="MinimumExpanding" vsizetype="Preferred">
+        <horstretch>0</horstretch>
+        <verstretch>0</verstretch>
+       </sizepolicy>
+      </property>
+      <property name="text">
+       <string>Scale</string>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="AutoDoubleSpinBox" name="scale">
+      <property name="enabled">
+       <bool>true</bool>
+      </property>
+      <property name="sizePolicy">
+       <sizepolicy hsizetype="MinimumExpanding" vsizetype="Fixed">
+        <horstretch>0</horstretch>
+        <verstretch>0</verstretch>
+       </sizepolicy>
+      </property>
+      <property name="decimals">
+       <number>3</number>
+      </property>
+      <property name="minimum">
+       <double>0.001000000000000</double>
+      </property>
+      <property name="maximum">
+       <double>99.999000000000005</double>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QLabel" name="ratioLabel">
      <property name="sizePolicy">
       <sizepolicy hsizetype="MinimumExpanding" vsizetype="Preferred">
        <horstretch>0</horstretch>

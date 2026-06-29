@@ -1210,6 +1210,7 @@
 #define TR_AUTOOFFSET                  "自動偏移值"
 #define TR_ONLYPOSITIVE                "正向"
 #define TR_FILTER                      "濾波器"
+#define TR_FP16MODE                   "FP16 Mode"
 #define TR_TELEMETRYFULL               TR("項目已滿!", "回傳項目已滿!")
 #define TR_IGNORE_INSTANCE             TR("忽略ID", "忽略ID鑑別")
 #define TR_SHOW_INSTANCE_ID            "顯示實例ID"

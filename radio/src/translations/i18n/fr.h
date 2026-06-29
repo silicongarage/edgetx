@@ -1215,6 +1215,7 @@
 #define TR_AUTOOFFSET                  "Offset auto"
 #define TR_ONLYPOSITIVE                "Positif"
 #define TR_FILTER                      "Filtre"
+#define TR_FP16MODE                   "FP16 Mode"
 #define TR_TELEMETRYFULL               "Plus de capteurs libres!"
 #define TR_IGNORE_INSTANCE             TR("Ign. inst", "Ignorer instance")
 #define TR_SHOW_INSTANCE_ID            "Voir instance ID"

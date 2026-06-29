@@ -25,6 +25,7 @@
 #include "helpers.h"
 #include "appdata.h"
 #include "namevalidator.h"
+#include <QDebug>
 
 constexpr char FIM_RAWSOURCE[]       {"Raw Source"};
 constexpr char FIM_TELEALLSRC[]      {"Tele All Source"};
@@ -49,6 +50,7 @@ TelemetrySensorPanel::TelemetrySensorPanel(QWidget *parent, SensorData & sensor,
   parentLock(parentLock)
 {
   ui->setupUi(this);
+  qDebug() << "DEBUG: TelemetrySensorPanel created for sensor" << sensorIndex << "fp16Mode exists=" << (ui->fp16Mode != nullptr) << "visible=" << ui->fp16Mode->isVisible();
   FilteredItemModel * fltmdl;
 
   connectItemModelEvents(panelFilteredItemModels->getItemModel(FIM_TELEALLSRC));
@@ -108,12 +110,16 @@ TelemetrySensorPanel::TelemetrySensorPanel(QWidget *parent, SensorData & sensor,
   ui->source3->setField(sensor.sources[2], this);
   ui->source4->setModel(fltmdl);
   ui->source4->setField(sensor.sources[3], this);
-  ui->prec->setModel(panelFilteredItemModels->getItemModel(FIM_SENSORPRECISION));
-  ui->prec->setField(sensor.prec);
-  connect(ui->prec, SIGNAL(currentDataChanged(int)), this, SLOT(on_precDataChanged()));
-  lock = false;
+   ui->prec->setModel(panelFilteredItemModels->getItemModel(FIM_SENSORPRECISION));
+   ui->prec->setField(sensor.prec);
+   connect(ui->prec, SIGNAL(currentDataChanged(int)), this, SLOT(on_precDataChanged()));
+   ui->fp16Mode->setField(sensor.useFp16, this);
+   connect(ui->fp16Mode, SIGNAL(currentDataChanged()), this, SLOT(update()));
+   ui->scale->setField(sensor.scale, this);
+   connect(ui->scale, SIGNAL(currentDataChanged()), this, SLOT(update()));
+   lock = false;
 
-  update();
+   update();
 }
 
 TelemetrySensorPanel::~TelemetrySensorPanel()
@@ -123,6 +129,7 @@ TelemetrySensorPanel::~TelemetrySensorPanel()
 
 void TelemetrySensorPanel::update()
 {
+  qDebug() << "DEBUG: update() called for sensor" << sensorIndex;
   lock = true;
   int mask = sensor.getMask();
 
@@ -143,10 +150,12 @@ void TelemetrySensorPanel::update()
   ui->altSensor->updateValue();
   ui->ampsSensor->updateValue();
   ui->cellsSensor->updateValue();
-  ui->cellsIndex->updateValue();
-  ui->prec->updateValue();
+   ui->cellsIndex->updateValue();
+   ui->prec->updateValue();
+   ui->fp16Mode->updateValue();
+   ui->scale->updateValue();
 
-  if (sensor.type == SensorData::TELEM_TYPE_CALCULATED) {
+   if (sensor.type == SensorData::TELEM_TYPE_CALCULATED) {
     sensor.updateUnit();
     ui->idLabel->hide();
     ui->id->hide();
@@ -191,10 +200,36 @@ void TelemetrySensorPanel::update()
   ui->multiplierLabel->setVisible(mask & SENSOR_HAS_RATIO && sensor.unit == SensorData::UNIT_RPMS);
   ui->offset->setVisible(mask & SENSOR_HAS_RATIO);
 
-  ui->precLabel->setVisible(mask & SENSOR_HAS_PRECISION);
-  ui->prec->setVisible(mask & SENSOR_HAS_PRECISION);
+   ui->precLabel->setVisible(mask & SENSOR_HAS_PRECISION);
+   ui->prec->setVisible(mask & SENSOR_HAS_PRECISION);
 
-  ui->unit->setVisible(mask & SENSOR_ISCONFIGURABLE);
+    // FP16 Mode checkbox and Scale field for custom sensors
+    if (sensor.type == SensorData::TELEM_TYPE_CUSTOM) {
+      ui->fp16Mode->setVisible(true);
+      qDebug() << "DEBUG: fp16Mode set visible=true, now isVisible=" << ui->fp16Mode->isVisible();
+      if (sensor.useFp16) {
+        ui->scaleLabel->setVisible(true);
+        ui->scale->setVisible(true);
+        ui->ratioLabel->hide();
+        ui->bladesLabel->hide();
+        ui->ratio->hide();
+      } else {
+        ui->scaleLabel->hide();
+        ui->scale->hide();
+        if (sensor.unit != SensorData::UNIT_RPMS) {
+          ui->ratioLabel->show();
+        } else {
+          ui->bladesLabel->show();
+        }
+        ui->ratio->show();
+      }
+    } else {
+      ui->fp16Mode->hide();
+      ui->scaleLabel->hide();
+      ui->scale->hide();
+    }
+
+   ui->unit->setVisible(mask & SENSOR_ISCONFIGURABLE);
 
   ui->gpsSensorLabel->setVisible(mask & SENSOR_HAS_GPS);
   ui->gpsSensor->setVisible(mask & SENSOR_HAS_GPS);

@@ -1212,6 +1212,7 @@
 #define TR_AUTOOFFSET                  "Auto Offset"
 #define TR_ONLYPOSITIVE                "Nur Positiv"
 #define TR_FILTER                      "Filter aktiv"
+#define TR_FP16MODE                   "FP16 Mode"
 #define TR_TELEMETRYFULL               TR("Telem voll!", "Telemetriezeilen voll!")
 #define TR_IGNORE_INSTANCE             TR("Ign. Inst.", "Ignor. Instanzen")
 #define TR_SHOW_INSTANCE_ID            "Zeige Instanz ID"

@@ -1223,6 +1223,7 @@
 #define TR_AUTOOFFSET                   "Auto offset"
 #define TR_ONLYPOSITIVE                 "Positiv"
 #define TR_FILTER                       "Filter"
+#define TR_FP16MODE                   "FP16 Mode"
 #define TR_TELEMETRYFULL                "Alla telemetriplatser upptagna!"
 
 #define TR_IGNORE_INSTANCE              TR("Ej inst.", "Ignorera instansfel")

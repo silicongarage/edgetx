@@ -1213,6 +1213,7 @@
 #define TR_AUTOOFFSET                  "Авто зсув"
 #define TR_ONLYPOSITIVE                "Позитив"
 #define TR_FILTER                      "Фільтр"
+#define TR_FP16MODE                   "FP16 Mode"
 #define TR_TELEMETRYFULL               TR("Всі слоти повні!", "Всі слоти телеметрії повні!")
 #define TR_IGNORE_INSTANCE             TR("Немає інстанса.", "Ігнорувати інстанси")
 #define TR_SHOW_INSTANCE_ID            "Показати інстанс ID"

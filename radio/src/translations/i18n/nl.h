@@ -1213,6 +1213,7 @@
 #define TR_AUTOOFFSET          "Auto Offset"
 #define TR_ONLYPOSITIVE        "Enkel positief"
 #define TR_FILTER              "Filter aktief"
+#define TR_FP16MODE                   "FP16 Mode"
 #define TR_TELEMETRYFULL       "Telemetrie slots vol!"
 //TODO: translation
 #define TR_IGNORE_INSTANCE     TR("Neg. ID ","Negeer ID's")

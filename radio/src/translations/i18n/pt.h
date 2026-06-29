@@ -511,6 +511,7 @@
 #define TR_WEIGHT                      "Peso"
 #define TR_SIDE                        "Lado"
 #define TR_OFFSET                      "Desvio"
+#define TR_SCALE                       "Escala"
 #define TR_TRIM                        "Trim"
 #define TR_CURVE                       "Curva"
 #define TR_FLMODE                      TR("Modo", "Modos")
@@ -1192,7 +1193,6 @@
 #define TR_OTA_UPDATE_ERROR            "OTA update error"
 #define TR_DEVICE_RESET                "Device reset..."
 #define TR_ALTITUDE                    "Altitude"
-#define TR_SCALE                       "Scale"
 #define TR_VIEW_CHANNELS               "View Channels"
 #define TR_VIEW_NOTES                  "View Notes"
 #define TR_MODEL_SELECT                "Model Select"
@@ -1213,6 +1213,7 @@
 #define TR_AUTOOFFSET                  "Auto Offset"
 #define TR_ONLYPOSITIVE                "Positive"
 #define TR_FILTER                      "Filter"
+#define TR_FP16MODE                   "FP16 Mode"
 #define TR_TELEMETRYFULL               TR("All slots full!", "All telemetry slots full!")
 #define TR_IGNORE_INSTANCE             TR("No inst.", "Ignore instances")
 #define TR_SHOW_INSTANCE_ID            "Show instance ID"

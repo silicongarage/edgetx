@@ -1211,6 +1211,7 @@
 #define TR_AUTOOFFSET                  "自動オフセット"
 #define TR_ONLYPOSITIVE                "ポジティブ"
 #define TR_FILTER                      "フィルター"
+#define TR_FP16MODE                   "FP16 Mode"
 #define TR_TELEMETRYFULL               TR("All slots full!", "テレメトリー枠はすべて埋まりました!!")
 #define TR_IGNORE_INSTANCE             TR("No inst.", "ID識別を無視")
 #define TR_SHOW_INSTANCE_ID            "インスタンスIDの表示"

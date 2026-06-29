@@ -20,6 +20,7 @@
  */
 
 #include "edgetx.h"
+#include "fp16.h"
 
 enum SensorFields {
   SENSOR_FIELD_NAME,
@@ -213,6 +214,19 @@ void menuModelSensor(event_t event)
         else {
           if (sensor->unit == UNIT_RPMS) {
             sensor->custom.ratio = editNumberField(STR_BLADES, 0, SENSOR_2ND_COLUMN, y, sensor->custom.ratio, 1, MIXSRC_MAX_VALUE, attr, event);
+            break;
+          }
+          else if (sensor->useFp16 && sensor->fp16.scale) {
+            lcdDrawTextAlignedLeft(y, STR_SCALE);
+            float scale = fp16_to_float(sensor->fp16.scale);
+            int32_t displayVal = (int32_t)(scale * 1000);
+            if (attr) {
+              displayVal = checkIncDec(event, displayVal, 0, 99999, EE_MODEL|NO_INCDEC_MARKS|INCDEC_REP10);
+              float newScale = (float)displayVal / 1000.0f;
+              sensor->fp16.scale = float_to_fp16(newScale);
+              sensor->useFp16 = (sensor->fp16.scale != 0);
+            }
+            lcdDrawNumber(SENSOR_2ND_COLUMN, y, displayVal, LEFT | attr | PREC3);
             break;
           }
           else {

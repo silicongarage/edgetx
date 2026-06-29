@@ -55,6 +55,7 @@
 #define LEADING0                       0x10
 #define PREC1                          0x20
 #define PREC2                          0x30
+#define PREC3                          0x40
 #define MODE(flags)                    ((((int8_t)(flags) & 0x30) - 0x10) >> 4)
 
 #define IS_LEFT_ALIGNED(att)           !((att) & RIGHT)

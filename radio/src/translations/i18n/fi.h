@@ -510,6 +510,7 @@
 #define TR_WEIGHT                      "Weight"
 #define TR_SIDE                        "Side"
 #define TR_OFFSET                      "Offset"
+#define TR_SCALE                       "Mittakaava"
 #define TR_TRIM                        "Trim"
 #define TR_CURVE                       "Curve"
 #define TR_FLMODE                      TR("Mode","Modes")
@@ -1191,7 +1192,6 @@
 #define TR_OTA_UPDATE_ERROR            "OTA update error"
 #define TR_DEVICE_RESET                "Device reset..."
 #define TR_ALTITUDE                    "Korkeus"
-#define TR_SCALE                       "Scale"
 #define TR_VIEW_CHANNELS               "View Channels"
 #define TR_VIEW_NOTES                  "View Notes"
 #define TR_MODEL_SELECT                "Model Select"
@@ -1212,6 +1212,7 @@
 #define TR_AUTOOFFSET                  "Auto Offset"
 #define TR_ONLYPOSITIVE                "Positive"
 #define TR_FILTER                      "Filter"
+#define TR_FP16MODE                   "FP16 Mode"
 #define TR_TELEMETRYFULL               TR("All slots full!", "All telemetry slots full!")
 #define TR_IGNORE_INSTANCE             "Ignore instance"
 #define TR_SHOW_INSTANCE_ID            "Show instance ID"

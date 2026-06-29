@@ -1210,6 +1210,7 @@
 #define TR_AUTOOFFSET          "Auto Ofset"
 #define TR_ONLYPOSITIVE        "Dodatni"
 #define TR_FILTER              "Filtr"
+#define TR_FP16MODE                   "FP16 Mode"
 #define TR_TELEMETRYFULL       "Wszyskie miejsca zajęte!"
 //TODO: translation
 #define TR_IGNORE_INSTANCE     "Ignoruj przypadek"

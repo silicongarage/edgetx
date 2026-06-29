@@ -20,6 +20,7 @@
  */
 
 #include "edgetx.h"
+#include "fp16.h"
 
 enum SensorFields {
   SENSOR_FIELD_NAME,
@@ -29,6 +30,7 @@ enum SensorFields {
   // SENSOR_FIELD_RECEIVER_NAME,
   SENSOR_FIELD_UNIT,
   SENSOR_FIELD_PRECISION,
+  SENSOR_FIELD_FP16MODE,
   SENSOR_FIELD_PARAM1,
   SENSOR_FIELD_PARAM2,
   SENSOR_FIELD_PARAM3,
@@ -46,6 +48,7 @@ enum SensorFields {
 
 #define SENSOR_UNIT_ROWS       ((sensor->type == TELEM_TYPE_CALCULATED && (sensor->formula == TELEM_FORMULA_DIST)) || sensor->isConfigurable() ? (uint8_t)0 : HIDDEN_ROW)
 #define SENSOR_PREC_ROWS       (sensor->isPrecConfigurable() ? (uint8_t)0 : HIDDEN_ROW)
+#define SENSOR_FP16MODE_ROWS   (sensor->type == TELEM_TYPE_CUSTOM && sensor->unit < UNIT_FIRST_VIRTUAL ? (uint8_t)0 : HIDDEN_ROW)
 #define SENSOR_PARAM1_ROWS     (sensor->unit >= UNIT_FIRST_VIRTUAL ? HIDDEN_ROW : (uint8_t)0)
 #define SENSOR_PARAM2_ROWS     (sensor->unit == UNIT_GPS || sensor->unit == UNIT_DATETIME || sensor->unit == UNIT_CELLS || (sensor->type==TELEM_TYPE_CALCULATED && (sensor->formula==TELEM_FORMULA_CONSUMPTION || sensor->formula==TELEM_FORMULA_TOTALIZE)) ? HIDDEN_ROW : (uint8_t)0)
 #define SENSOR_PARAM3_ROWS     (sensor->type == TELEM_TYPE_CALCULATED && sensor->formula < TELEM_FORMULA_MULTIPLY) ? (uint8_t)0 : HIDDEN_ROW
@@ -72,6 +75,7 @@ void menuModelSensor(event_t event)
     // sensor->type == TELEM_TYPE_CALCULATED ? HIDDEN_ROW : READONLY_ROW, // Receiver name
     SENSOR_UNIT_ROWS, 
     SENSOR_PREC_ROWS,
+    SENSOR_FP16MODE_ROWS,
     SENSOR_PARAM1_ROWS,
     SENSOR_PARAM2_ROWS,
     SENSOR_PARAM3_ROWS,
@@ -189,6 +193,20 @@ void menuModelSensor(event_t event)
         }
         break;
 
+      case SENSOR_FIELD_FP16MODE:
+        lcdDrawTextAlignedLeft(y, STR_FP16MODE);
+        drawCheckmark(SENSOR_2ND_COLUMN, y, sensor->useFp16, attr);
+        if (attr) {
+          sensor->useFp16 = !sensor->useFp16;
+          if (sensor->useFp16) {
+            sensor->fp16.scale = 0x3C00;  // Default scale of 1.5
+          } else {
+            sensor->fp16.scale = 0;
+          }
+          telemetryItems[s_currIdx].clear();
+        }
+        break;
+
       case SENSOR_FIELD_PARAM1:
         if (sensor->type == TELEM_TYPE_CALCULATED) {
           if (sensor->formula == TELEM_FORMULA_CELL) {
@@ -229,6 +247,19 @@ void menuModelSensor(event_t event)
             lcdDrawTextAlignedLeft(y, STR_BLADES);
             if (attr) sensor->custom.ratio = checkIncDec(event, sensor->custom.ratio, 1, MIXSRC_MAX_VALUE, EE_MODEL|NO_INCDEC_MARKS|INCDEC_REP10);
             lcdDrawNumber(SENSOR_2ND_COLUMN, y, sensor->custom.ratio, LEFT|attr);
+            break;
+          }
+          else if (sensor->useFp16 && sensor->fp16.scale) {
+            lcdDrawTextAlignedLeft(y, STR_SCALE);
+            float scale = fp16_to_float(sensor->fp16.scale);
+            int32_t displayVal = (int32_t)(scale * 1000);
+            if (attr) {
+              displayVal = checkIncDec(event, displayVal, 0, 99999, EE_MODEL|NO_INCDEC_MARKS|INCDEC_REP10);
+              float newScale = (float)displayVal / 1000.0f;
+              sensor->fp16.scale = float_to_fp16(newScale);
+              sensor->useFp16 = (sensor->fp16.scale != 0);
+            }
+            lcdDrawNumber(SENSOR_2ND_COLUMN, y, displayVal, LEFT|attr|PREC3);
             break;
           }
           else {
