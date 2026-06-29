@@ -122,6 +122,9 @@ class DigitArea : public FormField, public Fp16EditCallback
       }
 
       m_numEdit->_setValue(value);
+      // Update display immediately after value change
+      lv_label_set_text(m_numEdit->label, m_numEdit->getDisplayVal().c_str());
+      update();
     }
 
     FormField::onEvent(event);
