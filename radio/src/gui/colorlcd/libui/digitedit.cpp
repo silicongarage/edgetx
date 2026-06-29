@@ -146,6 +146,7 @@ class DigitArea : public FormField, public Fp16EditCallback
     lv_indev_type_t indev_type = lv_indev_get_type(lv_indev_get_act());
     if (indev_type == LV_INDEV_TYPE_POINTER) {
       setEditMode(true);
+      lv_obj_add_state(lvobj, LV_STATE_EDITED);
     } else {
       FormField::onClicked();
       if (!editMode) changeEnd();
@@ -178,10 +179,10 @@ class DigitArea : public FormField, public Fp16EditCallback
     uint32_t key = lv_event_get_key(e);
     switch (key) {
       case LV_KEY_LEFT:
-        edit->onEvent(EVT_ROTARY_LEFT);
+        edit->onEvent(EVT_VIRTUAL_KEY_BACKWARD);
         break;
       case LV_KEY_RIGHT:
-        edit->onEvent(EVT_ROTARY_RIGHT);
+        edit->onEvent(EVT_VIRTUAL_KEY_FORWARD);
         break;
     }
   }
@@ -233,6 +234,7 @@ void DigitEdit::openEdit()
   edit->update();
   edit->show();
   lv_group_focus_obj(edit->getLvObj());
+  lv_obj_add_state(edit->getLvObj(), LV_STATE_EDITED);
 
 #if defined(HARDWARE_KEYS)
     lv_indev_type_t indev_type = lv_indev_get_type(lv_indev_get_act());
@@ -264,7 +266,7 @@ std::string DigitEdit::getDisplayVal()
   
   // Handle zero case
   if (value == 0) {
-    return "0001.00";  // Display with leading zeros for cursor positioning
+    return "0000.00";  // Display with leading zeros for cursor positioning
   }
 
   // Format as FP16 with decimal point: value=100 -> "0001.00", value=-250 -> "-0002.50"
