@@ -109,11 +109,19 @@ class DigitArea : public FormField, public Fp16EditCallback
           break;
 
         case EVT_VIRTUAL_KEY_FORWARD:
-          if (m_cursorPos < -1) m_cursorPos++;  // >> moves right: thousands→hundreds→tens→ones
+          TRACE("FORWARD cursorPos %d -> %d", m_cursorPos, m_cursorPos + 1);
+          if (m_cursorPos < -1) {
+            m_cursorPos++;
+            update();
+          }
           return;
 
         case EVT_VIRTUAL_KEY_BACKWARD:
-          if (m_cursorPos > -FP16_MAX_DIGITS) m_cursorPos--;  // << moves left: ones→tens→hundreds→thousands
+          TRACE("BACKWARD cursorPos %d -> %d", m_cursorPos, m_cursorPos - 1);
+          if (m_cursorPos > -FP16_MAX_DIGITS) {
+            m_cursorPos--;
+            update();
+          }
           return;
 
         case EVT_VIRTUAL_KEY_DEFAULT:
