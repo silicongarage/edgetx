@@ -40,16 +40,29 @@ static inline uint16_t float_to_fp16(float f)
   }
 
   if (exp <= 0) {
-    // Subnormal FP16 or zero
-    mant = (mant | 0x800000) >> (1 - exp);
-    if (mant & 0x400) mant += 2; // Round to nearest
-    return (uint16_t)(sign | (mant >> 10));
+    // Subnormal FP16 or zero: denormalize and shift to get mantissa bits
+    uint32_t man = (mant | 0x800000) >> (1 - exp);
+    if (man & 0x400) man += 2; // Round to nearest for subnormal
+    return (uint16_t)(sign | (man >> 10));
   }
 
-  // Round mantissa to nearest even
-  if (mant & 0x400) mant += 2;
+  // Normal case: keep top 10 bits of FP32's 23-bit mantissa (shift right by 13)
+  uint32_t keep = (mant >> 13) & 0x3ff;       // bits 13-22 -> positions 0-9
+  uint32_t round_bit = (mant >> 12) & 1;       // first discarded bit
+  uint32_t sticky = mant & 0x1fff;             // remaining discarded bits
 
-  return (uint16_t)(sign | (exp << 10) | (mant >> 10));
+  // Round to nearest, ties to even
+  if (round_bit && (sticky || (keep & 1))) {
+    keep++; // Round up on tie-break or non-zero remainder
+  }
+
+  // Rounding overflow: mantissa wrapped from 0x3FF to 0x400
+  if (keep >= 0x400) {
+    exp++;       // Increment exponent
+    keep = 0;    // Mantissa resets to zero
+  }
+
+  return (uint16_t)(sign | ((uint32_t)exp << 10) | keep);
 }
 
 // Decode an FP16 (stored as uint16_t) to float
