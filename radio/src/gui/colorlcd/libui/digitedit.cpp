@@ -51,11 +51,6 @@ class DigitArea : public FormField, public Fp16EditCallback
   {
     lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_CLICK_FOCUSABLE);
 
-    // Direct cursor styling — bypass theme's state-dependent cursor styles
-    lv_obj_set_style_bg_color(lvobj, lv_color_hex(0x4488FF), LV_PART_CURSOR);
-    lv_obj_set_style_bg_opa(lvobj, 128, LV_PART_CURSOR);
-    lv_obj_set_style_anim_time(lvobj, 500, LV_PART_CURSOR);
-
     if (parent->getTextFlags() & CENTERED)
       etx_obj_add_style(lvobj, styles->text_align_center, LV_PART_MAIN);
     else
@@ -276,6 +271,10 @@ void DigitEdit::openEdit()
   }
   edit->update();
   edit->show();
+
+  // Position cursor at default digit before opening keyboard
+  lv_textarea_set_cursor_pos(edit->getLvObj(), 4);
+
   lv_group_focus_obj(edit->getLvObj());
   lv_obj_add_state(edit->getLvObj(), LV_STATE_EDITED);
 
