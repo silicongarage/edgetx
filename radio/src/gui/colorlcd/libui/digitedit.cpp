@@ -51,6 +51,9 @@ class DigitArea : public FormField, public Fp16EditCallback
   {
     lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_CLICK_FOCUSABLE);
 
+    // Override the pad_textarea theme style's PAD_MEDIUM left padding
+    lv_obj_set_style_pad_left(lvobj, PAD_SMALL, LV_PART_MAIN);
+
     if (parent->getTextFlags() & CENTERED)
       etx_obj_add_style(lvobj, styles->text_align_center, LV_PART_MAIN);
     else
@@ -196,7 +199,7 @@ class DigitArea : public FormField, public Fp16EditCallback
 
  protected:
   DigitEdit* m_numEdit = nullptr;
-  int m_cursorPos = -1;  // cursor position: -1=ones, -2=tenths, -3=hundredths
+  int m_cursorPos = -3;  // cursor position: -1=hundredths, -2=tenths, -3=ones(start), -4=tens, -5=hundreds, -6=thousands
   int m_lastValue;       // track last displayed value
 
   void onCancel() override
