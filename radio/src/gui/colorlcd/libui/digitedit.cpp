@@ -225,10 +225,11 @@ static uint32_t getCursorCharIndex(int cursorPos)
           return;
       }
 
-      m_numEdit->_setValue(value);  // Encode to FP16 immediately (matches Ratio behavior)
+      m_numEdit->m_value = value;  // Update internal value directly (no FP16 re-encode yet)
       lv_label_set_text(m_numEdit->label, m_numEdit->getDisplayVal().c_str());
       update();  // Update textarea display
     }
+
 
     FormField::onEvent(event);
   }
@@ -340,8 +341,10 @@ void DigitEdit::openEdit()
     lv_obj_add_flag(edit->m_cursorOverlay, LV_OBJ_FLAG_IGNORE_LAYOUT);
     lv_obj_move_foreground(edit->m_cursorOverlay);
 
-    edit->setChangeHandler([=]() { update(); });
-  }
+     edit->setChangeHandler([=]() { update(); });
+     edit->setEditMode(true);
+   }
+
   // Initialize m_value from FP16 source (only done once at open)
   if (!edit->m_lastValueSet) {
     m_value = _getValue();
@@ -411,4 +414,19 @@ std::string DigitEdit::getDisplayVal()
 uint16_t DigitEdit::getFp16Value() const
 {
   return float_to_fp16((float)m_value / FP16_INTERNAL_MULTIPLIER);
+}
+
+void DigitEdit::setValue(int value)
+{
+  m_value = value;
+  // Encode to FP16 via _setValue (same as NumberEdit pattern)
+  if (_setValue != nullptr) {
+    _setValue(m_value);
+  }
+  // Update display
+  if (edit != nullptr) {
+    edit->update();
+  } else {
+    lv_label_set_text(label, getDisplayVal().c_str());
+  }
 }

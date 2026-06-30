@@ -47,6 +47,9 @@ class DigitEdit : public TextButton
    // Get the FP16 encoding of the current internal value (for display/debugging)
    uint16_t getFp16Value() const;
 
+   // Set value and encode to FP16 (public interface matching NumberEdit)
+   void setValue(int value);
+
    // Clear editing child to prevent stale references after mode changes
    void cancelEdit() { edit = nullptr; }
    
