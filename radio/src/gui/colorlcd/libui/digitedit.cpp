@@ -98,6 +98,11 @@ class DigitArea : public FormField, public Fp16EditCallback
   {
     if (m_numEdit != nullptr && m_numEdit->edit != nullptr) {
       lv_obj_add_state(m_numEdit->edit->getLvObj(), LV_STATE_EDITED);
+      // Force cursor shown (bypass blink animation)
+      lv_textarea_t* ta = (lv_textarea_t*)m_numEdit->edit->getLvObj();
+      if (ta) {
+        ta->cursor.show = 1;
+      }
       lv_textarea_set_cursor_pos(lvobj, getCursorCharIndex());
     }
   }
