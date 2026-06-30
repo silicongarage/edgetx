@@ -41,6 +41,8 @@ static uint32_t getCursorCharIndex(int cursorPos)
 
   class DigitArea : public FormField, public Fp16EditCallback
   {
+   friend class DigitEdit;
+
    public:
     // Get initial cursor position — always start at ones (-3)
    DigitArea(DigitEdit* parent, const rect_t& rect) :
@@ -50,12 +52,6 @@ static uint32_t getCursorCharIndex(int cursorPos)
        m_cursorPos(-3)  // Explicitly start at ones position
    {
      lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_CLICK_FOCUSABLE);
-
-    // Create cursor overlay — a colored rectangle that highlights the current digit
-     m_cursorOverlay = lv_obj_create(lvobj);
-     lv_obj_set_size(m_cursorOverlay, 0, LV_PCT(100));
-     lv_obj_clear_flag(m_cursorOverlay, LV_OBJ_FLAG_SCROLLABLE);
-     lv_obj_add_flag(m_cursorOverlay, LV_OBJ_FLAG_IGNORE_LAYOUT);
 
     if (parent->getTextFlags() & CENTERED)
       etx_obj_add_style(lvobj, styles->text_align_center, LV_PART_MAIN);
@@ -93,7 +89,7 @@ static uint32_t getCursorCharIndex(int cursorPos)
     return ::getCursorCharIndex(m_cursorPos);
   }
 
-  // Position cursor overlay at the target digit character
+  // Position cursor highlight at the target digit character
   void highlightDigit()
   {
     if (lvobj != nullptr && m_cursorOverlay) {
@@ -113,13 +109,39 @@ static uint32_t getCursorCharIndex(int cursorPos)
       uint32_t letter = _lv_txt_encoded_next(&txt[charIdx], nullptr);
       lv_coord_t char_w = lv_font_get_glyph_width(font, letter ? letter : '0', 0);
 
-      // Position overlay at the character
-      lv_obj_set_x(m_cursorOverlay, letter_pos.x + 1);
-      lv_obj_set_width(m_cursorOverlay, char_w - 2);
+      // Get the textarea's absolute position
+      lv_area_t taArea;
+      lv_obj_get_coords(lvobj, &taArea);
 
-      // Style: yellow/gold background at 50% opacity (COLOR_THEME_FOCUS_INDEX style)
+      // Get padding offsets of the textarea
+      lv_coord_t pad_left = lv_obj_get_style_pad_left(lvobj, LV_PART_MAIN);
+      lv_coord_t pad_top = lv_obj_get_style_pad_top(lvobj, LV_PART_MAIN);
+
+      // Position overlay relative to parent (DigitEdit)
+      lv_obj_t* parent = (lv_obj_t*)lv_obj_get_parent(lvobj);
+      if (parent) {
+        lv_area_t parentArea;
+        lv_obj_get_coords(parent, &parentArea);
+
+        // Calculate position relative to parent
+        int32_t rel_x = taArea.x1 + pad_left + letter_pos.x - parentArea.x1;
+        int32_t rel_y = taArea.y1 + pad_top - parentArea.y1;
+
+        lv_obj_set_pos(m_cursorOverlay, rel_x, rel_y);
+      } else {
+        lv_obj_set_pos(m_cursorOverlay, taArea.x1 + pad_left + letter_pos.x,
+                       taArea.y1 + pad_top);
+      }
+
+      lv_obj_set_width(m_cursorOverlay, char_w - 2);
+      lv_obj_set_height(m_cursorOverlay, LV_PCT(100));
+
+      // Style: yellow/gold background at 50% opacity
       lv_obj_set_style_bg_color(m_cursorOverlay, lv_color_hex(0xFFCC00), LV_PART_MAIN);
       lv_obj_set_style_bg_opa(m_cursorOverlay, 128, LV_PART_MAIN);
+
+      // Ensure overlay is on top
+      lv_obj_move_foreground(m_cursorOverlay);
     }
   }
 
@@ -296,6 +318,14 @@ void DigitEdit::openEdit()
 {
   if (edit == nullptr) {
     edit = new DigitArea(this, rect);
+
+    // Create cursor highlight overlay — sibling of the textarea, on top
+    edit->m_cursorOverlay = lv_obj_create(lv_obj_get_parent(edit->getLvObj()));
+    lv_obj_set_size(edit->m_cursorOverlay, 0, LV_PCT(100));
+    lv_obj_clear_flag(edit->m_cursorOverlay, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(edit->m_cursorOverlay, LV_OBJ_FLAG_IGNORE_LAYOUT);
+    lv_obj_move_foreground(edit->m_cursorOverlay);
+
     edit->setChangeHandler([=]() { update(); });
   }
   edit->update();
