@@ -49,7 +49,9 @@ class DigitEdit : public TextButton
    
    void setDefault(int value) { vdefault = value; }
    void setAllowSign(bool allow) { m_allowSign = allow; }
-   
+
+   using OnEditedHandler = std::function<void(int)>;
+   void setOnEditedHandler(OnEditedHandler handler) { m_onEdited = std::move(handler); }
    using OnFp16ValueChanged = std::function<void()>;
    void setOnFp16ValueChanged(OnFp16ValueChanged handler) { m_onFp16ValueChanged = std::move(handler); }
 
@@ -59,6 +61,7 @@ class DigitEdit : public TextButton
    DigitArea* edit = nullptr;
    std::function<int()> _getValue;
    std::function<void(int)> _setValue;
+   OnEditedHandler m_onEdited;
    OnFp16ValueChanged m_onFp16ValueChanged;
    int m_value = 0;
    int vdefault = 0;

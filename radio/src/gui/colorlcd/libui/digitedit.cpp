@@ -67,6 +67,10 @@ static uint32_t getCursorCharIndex(int cursorPos)
         if (m_numEdit && m_numEdit->_setValue) {
           m_numEdit->_setValue(m_numEdit->m_value);
         }
+        // Notify edited handler (like NumberEdit::onEdited)
+        if (m_numEdit && m_numEdit->m_onEdited) {
+          m_numEdit->m_onEdited(m_numEdit->m_value);
+        }
         // Notify FP16 value changed callback (for real-time label updates)
         if (m_numEdit && m_numEdit->m_onFp16ValueChanged) {
           m_numEdit->m_onFp16ValueChanged();
