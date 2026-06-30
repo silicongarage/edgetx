@@ -96,13 +96,21 @@ class DigitArea : public FormField, public Fp16EditCallback
   // Highlight current digit — set EDITED state on overlay so cursor theme style applies
   void highlightDigit()
   {
-    if (m_numEdit != nullptr && m_numEdit->edit != nullptr) {
-      lv_obj_add_state(m_numEdit->edit->getLvObj(), LV_STATE_EDITED);
-      // Force cursor shown (bypass blink animation)
-      lv_textarea_t* ta = (lv_textarea_t*)m_numEdit->edit->getLvObj();
+    if (lvobj != nullptr) {
+      // Ensure lvobj is visible and has no flags blocking cursor
+      lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_HIDDEN);
+      
+      // Set EDITED state on lvobj so cursor theme style applies
+      if (!lv_obj_has_state(lvobj, LV_STATE_EDITED)) {
+        lv_obj_add_state(lvobj, LV_STATE_EDITED);
+      }
+      
+      // Force cursor shown
+      lv_textarea_t* ta = (lv_textarea_t*)lvobj;
       if (ta) {
         ta->cursor.show = 1;
       }
+      
       lv_textarea_set_cursor_pos(lvobj, getCursorCharIndex());
     }
   }
