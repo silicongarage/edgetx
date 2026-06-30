@@ -39,17 +39,23 @@ static uint32_t getCursorCharIndex(int cursorPos)
   return cursorCharIndex[-cursorPos];
 }
 
- class DigitArea : public FormField, public Fp16EditCallback
- {
-  public:
-   // Get initial cursor position — always start at ones (-3)
-  DigitArea(DigitEdit* parent, const rect_t& rect) :
-      FormField(parent, rect, etx_textarea_create),
-      m_numEdit(parent),
-      m_lastValue(-9999999),
-      m_cursorPos(-3)  // Explicitly start at ones position
+  class DigitArea : public FormField, public Fp16EditCallback
   {
-    lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_CLICK_FOCUSABLE);
+   public:
+    // Get initial cursor position — always start at ones (-3)
+   DigitArea(DigitEdit* parent, const rect_t& rect) :
+       FormField(parent, rect, etx_textarea_create),
+       m_numEdit(parent),
+       m_lastValue(-9999999),
+       m_cursorPos(-3)  // Explicitly start at ones position
+   {
+     lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_CLICK_FOCUSABLE);
+
+    // Create cursor overlay — a colored rectangle that highlights the current digit
+     m_cursorOverlay = lv_obj_create(lvobj);
+     lv_obj_set_size(m_cursorOverlay, 0, LV_PCT(100));
+     lv_obj_clear_flag(m_cursorOverlay, LV_OBJ_FLAG_SCROLLABLE);
+     lv_obj_add_flag(m_cursorOverlay, LV_OBJ_FLAG_IGNORE_LAYOUT);
 
     if (parent->getTextFlags() & CENTERED)
       etx_obj_add_style(lvobj, styles->text_align_center, LV_PART_MAIN);
@@ -87,11 +93,33 @@ static uint32_t getCursorCharIndex(int cursorPos)
     return ::getCursorCharIndex(m_cursorPos);
   }
 
-  // Highlight current digit — position cursor at target character
+  // Position cursor overlay at the target digit character
   void highlightDigit()
   {
-    if (lvobj != nullptr) {
-      lv_textarea_set_cursor_pos(lvobj, getCursorCharIndex());
+    if (lvobj != nullptr && m_cursorOverlay) {
+      lv_textarea_t* ta = (lv_textarea_t*)lvobj;
+      const char* txt = lv_label_get_text(ta->label);
+      uint32_t txtLen = _lv_txt_get_encoded_length(txt);
+      uint32_t charIdx = getCursorCharIndex();
+
+      if (charIdx >= txtLen) {
+        charIdx = txtLen - 1;
+      }
+
+      lv_point_t letter_pos;
+      lv_label_get_letter_pos(ta->label, charIdx, &letter_pos);
+
+      const lv_font_t* font = lv_obj_get_style_text_font(lvobj, LV_PART_MAIN);
+      uint32_t letter = _lv_txt_encoded_next(&txt[charIdx], nullptr);
+      lv_coord_t char_w = lv_font_get_glyph_width(font, letter ? letter : '0', 0);
+
+      // Position overlay at the character
+      lv_obj_set_x(m_cursorOverlay, letter_pos.x + 1);
+      lv_obj_set_width(m_cursorOverlay, char_w - 2);
+
+      // Style: yellow/gold background at 50% opacity (COLOR_THEME_FOCUS_INDEX style)
+      lv_obj_set_style_bg_color(m_cursorOverlay, lv_color_hex(0xFFCC00), LV_PART_MAIN);
+      lv_obj_set_style_bg_opa(m_cursorOverlay, 128, LV_PART_MAIN);
     }
   }
 
@@ -201,6 +229,7 @@ static uint32_t getCursorCharIndex(int cursorPos)
 
  protected:
   DigitEdit* m_numEdit = nullptr;
+  lv_obj_t* m_cursorOverlay = nullptr;
   int m_cursorPos = -3;  // cursor position: -1=hundredths, -2=tenths, -3=ones(start), -4=tens, -5=hundreds, -6=thousands
   int m_lastValue;       // track last displayed value
 
@@ -273,12 +302,6 @@ void DigitEdit::openEdit()
   edit->show();
 
   lv_group_focus_obj(edit->getLvObj());
-
-  // Set EDITED state so theme's LV_PART_CURSOR | LV_STATE_EDITED style applies
-  lv_obj_add_state(edit->getLvObj(), LV_STATE_EDITED);
-
-  // Position cursor at default digit
-  lv_textarea_set_cursor_pos(edit->getLvObj(), 4);
 
   // Always set FP16 field so NumberKeyboard buttons work (<<, >>, +, -)
   NumberKeyboard::setFp16Field(edit);
