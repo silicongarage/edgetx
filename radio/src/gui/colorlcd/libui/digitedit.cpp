@@ -19,6 +19,7 @@
 #include "digitedit.h"
 #include "keyboard_number.h"
 #include "etx_lv_theme.h"
+#include "fp16.h"
 
 // Cursor positions: -1=hundredths, -2=tenths, -3=ones, -4=tens, -5=hundreds, -6=thousands
 // << goes LEFT (more significant): ones→tens→hundreds→thousands (cursorPos--: -3 to -6)
@@ -65,6 +66,10 @@ static uint32_t getCursorCharIndex(int cursorPos)
         // Save final value to FP16 when editing ends
         if (m_numEdit && m_numEdit->_setValue) {
           m_numEdit->_setValue(m_numEdit->m_value);
+        }
+        // Notify FP16 value changed callback (for real-time label updates)
+        if (m_numEdit && m_numEdit->m_onFp16ValueChanged) {
+          m_numEdit->m_onFp16ValueChanged();
         }
         setEditMode(false);
         hide();
@@ -397,4 +402,9 @@ std::string DigitEdit::getDisplayVal()
   snprintf(buf, sizeof(buf), "%c%04d.%02d", sign, integerPart, decimalPart);
 
   return buf;
+}
+
+uint16_t DigitEdit::getFp16Value() const
+{
+  return float_to_fp16((float)m_value / FP16_INTERNAL_MULTIPLIER);
 }

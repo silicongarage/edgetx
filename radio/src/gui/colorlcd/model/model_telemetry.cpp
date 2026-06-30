@@ -680,6 +680,35 @@ class SensorEditWindow : public SubPage
                 telemetryItems[index].clear();
               },
                RIGHT);
+
+          // FP16 value label — shows actual stored value to the right of the edit box
+          lv_obj_t* fp16Label = etx_label_create(parent->getLvObj());
+          lv_obj_set_pos(fp16Label, x + EdgeTxStyles::EDIT_FLD_WIDTH + PAD_TINY, y);
+          lv_obj_set_style_text_color(fp16Label, lv_color_hex(0x888888), LV_PART_MAIN);
+
+          auto updateFp16Label = [=]() {
+            // When editing, show what FP16 encoding the current m_value would produce
+            float v = fp16_to_float(scaleDigitEdit->getFp16Value());
+            char buf[32];
+            if (v == (int)v) {
+              snprintf(buf, sizeof(buf), "%d", (int)v);
+            } else {
+              // Show up to 2 decimal places, trim trailing zeros
+              snprintf(buf, sizeof(buf), "%.2f", v);
+              char* dot = strchr(buf, '.');
+              if (dot) {
+                char* p = buf + strlen(buf) - 1;
+                while (p > dot && *p == '0') { *(p--) = '\0'; }
+                if (*p == '.') *p = '\0';
+              }
+            }
+            lv_label_set_text(fp16Label, buf);
+          };
+          updateFp16Label();
+
+          // Hook into DigitEdit's setValue so we update the FP16 label when value changes
+          scaleDigitEdit->setOnFp16ValueChanged([=]() { updateFp16Label(); });
+
           scaleDigitEdit->setDefault(FP16_INTERNAL_MULTIPLIER); // DEF = 1.00
           scaleDigitEdit->setAllowSign(false); // Scale is always positive
         });
@@ -695,6 +724,32 @@ class SensorEditWindow : public SubPage
                 telemetryItems[index].clear();
               },
               RIGHT);
+
+          // FP16 value label — shows actual stored value to the right of the edit box
+          lv_obj_t* fp16Label = etx_label_create(parent->getLvObj());
+          lv_obj_set_pos(fp16Label, x + EdgeTxStyles::EDIT_FLD_WIDTH + PAD_TINY, y);
+          lv_obj_set_style_text_color(fp16Label, lv_color_hex(0x888888), LV_PART_MAIN);
+
+          auto updateFp16Label = [=]() {
+            float v = fp16_to_float(offsetDigitEdit->getFp16Value());
+            char buf[32];
+            if (v == (int)v) {
+              snprintf(buf, sizeof(buf), "%d", (int)v);
+            } else {
+              snprintf(buf, sizeof(buf), "%.2f", v);
+              char* dot = strchr(buf, '.');
+              if (dot) {
+                char* p = buf + strlen(buf) - 1;
+                while (p > dot && *p == '0') { *(p--) = '\0'; }
+                if (*p == '.') *p = '\0';
+              }
+            }
+            lv_label_set_text(fp16Label, buf);
+          };
+          updateFp16Label();
+
+          offsetDigitEdit->setOnFp16ValueChanged([=]() { updateFp16Label(); });
+
            offsetDigitEdit->setDefault(0); // DEF = 0.00
           offsetDigitEdit->setAllowSign(true); // Offset can be negative
         });

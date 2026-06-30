@@ -43,9 +43,15 @@ class DigitEdit : public TextButton
    virtual void update();
 
    int getEditingValue() const { return edit ? m_value : _getValue(); }
+
+   // Get the FP16 encoding of the current internal value (for display/debugging)
+   uint16_t getFp16Value() const;
    
    void setDefault(int value) { vdefault = value; }
-  void setAllowSign(bool allow) { m_allowSign = allow; }
+   void setAllowSign(bool allow) { m_allowSign = allow; }
+   
+   using OnFp16ValueChanged = std::function<void()>;
+   void setOnFp16ValueChanged(OnFp16ValueChanged handler) { m_onFp16ValueChanged = std::move(handler); }
 
  protected:
   friend class DigitArea;
@@ -53,6 +59,7 @@ class DigitEdit : public TextButton
    DigitArea* edit = nullptr;
    std::function<int()> _getValue;
    std::function<void(int)> _setValue;
+   OnFp16ValueChanged m_onFp16ValueChanged;
    int m_value = 0;
    int vdefault = 0;
   int vmin;
