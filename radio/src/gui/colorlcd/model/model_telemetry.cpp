@@ -28,7 +28,6 @@
 #include "sourcechoice.h"
 #include "etx_lv_theme.h"
 #include "fp16.h"
-#include "static.h"
 #include "digitedit.h"
 
 #define SET_DIRTY() storageDirty(EE_MODEL)
@@ -659,20 +658,8 @@ class SensorEditWindow : public SubPage
                                sensor->custom.offset = 0;
                              }
                               SET_DIRTY();
-                               telemetryItems[index].clear();
-                               
-                               // Clean up any active editing children before rebuild
-                               if (scaleDigitEdit) {
-                                 scaleDigitEdit->cancelEdit();
-                               }
-                               if (offsetDigitEdit) {
-                                 offsetDigitEdit->cancelEdit();
-                               }
-
-                               updateSensorParameters();
-                               // Clear widget references to prevent stale pointers after rebuild
-                               scaleDigitEdit = nullptr;
-                               offsetDigitEdit = nullptr;
+                              telemetryItems[index].clear();
+                              updateSensorParameters();
                               // Refresh DigitEdit displays after FP16 mode change
                               if (scaleDigitEdit) scaleDigitEdit->update();
                               if (offsetDigitEdit) offsetDigitEdit->update();
@@ -682,9 +669,6 @@ class SensorEditWindow : public SubPage
          });
 
     paramLines[P_SCALE] = setupLine(STR_SCALE, [=](Window* parent, coord_t x, coord_t y) {
-          // FP16 decoded value label — shows actual stored FP16 roundtrip to the right
-          auto fp16Label = new StaticText(parent, {x + EdgeTxStyles::EDIT_FLD_WIDTH + PAD_MEDIUM, y + PAD_MEDIUM, 0, 0}, "");
-          
           scaleDigitEdit = new DigitEdit(
               parent, {x, y, EdgeTxStyles::EDIT_FLD_WIDTH, 0},
               FP16_SCALE_MIN, FP16_SCALE_MAX,
@@ -694,51 +678,13 @@ class SensorEditWindow : public SubPage
                 sensor->useFp16 = (sensor->fp16.scale != 0);
                 SET_DIRTY();
                 telemetryItems[index].clear();
-
-                // Update FP16 label with roundtrip-decoded value
-                float v = fp16_to_float(sensor->fp16.scale);
-                char buf[32];
-                if (v == (int)v) {
-                  snprintf(buf, sizeof(buf), "%d", (int)v);
-                } else {
-                  snprintf(buf, sizeof(buf), "%.2f", v);
-                  char* dot = strchr(buf, '.');
-                  if (dot) {
-                    char* p = buf + strlen(buf) - 1;
-                    while (p > dot && *p == '0') { *(p--) = '\0'; }
-                    if (*p == '.') *p = '\0';
-                  }
-                }
-                fp16Label->setText(buf);
               },
                RIGHT);
-
           scaleDigitEdit->setDefault(FP16_INTERNAL_MULTIPLIER); // DEF = 1.00
           scaleDigitEdit->setAllowSign(false); // Scale is always positive
-
-          // Initial FP16 label text
-          {
-            float v = fp16_to_float(sensor->fp16.scale);
-            char buf[32];
-            if (v == (int)v) {
-              snprintf(buf, sizeof(buf), "%d", (int)v);
-            } else {
-              snprintf(buf, sizeof(buf), "%.2f", v);
-              char* dot = strchr(buf, '.');
-              if (dot) {
-                char* p = buf + strlen(buf) - 1;
-                while (p > dot && *p == '0') { *(p--) = '\0'; }
-                if (*p == '.') *p = '\0';
-              }
-            }
-            fp16Label->setText(buf);
-          }
         });
 
     paramLines[P_FP16OFFSET] = setupLine(STR_OFFSET, [=](Window* parent, coord_t x, coord_t y) {
-          // FP16 decoded value label — shows actual stored FP16 roundtrip to the right
-          auto fp16Label = new StaticText(parent, {x + EdgeTxStyles::EDIT_FLD_WIDTH + PAD_MEDIUM, y + PAD_MEDIUM, 0, 0}, "");
-          
           offsetDigitEdit = new DigitEdit(
               parent, {x, y, EdgeTxStyles::EDIT_FLD_WIDTH, 0},
               FP16_OFFSET_MIN, FP16_OFFSET_MAX,
@@ -747,45 +693,10 @@ class SensorEditWindow : public SubPage
                 sensor->fp16.offset = float_to_fp16((float)value / FP16_INTERNAL_MULTIPLIER);
                 SET_DIRTY();
                 telemetryItems[index].clear();
-
-                // Update FP16 label with roundtrip-decoded value
-                float v = fp16_to_float(sensor->fp16.offset);
-                char buf[32];
-                if (v == (int)v) {
-                  snprintf(buf, sizeof(buf), "%d", (int)v);
-                } else {
-                  snprintf(buf, sizeof(buf), "%.2f", v);
-                  char* dot = strchr(buf, '.');
-                  if (dot) {
-                    char* p = buf + strlen(buf) - 1;
-                    while (p > dot && *p == '0') { *(p--) = '\0'; }
-                    if (*p == '.') *p = '\0';
-                  }
-                }
-                fp16Label->setText(buf);
               },
               RIGHT);
-
            offsetDigitEdit->setDefault(0); // DEF = 0.00
           offsetDigitEdit->setAllowSign(true); // Offset can be negative
-
-          // Initial FP16 label text
-          {
-            float v = fp16_to_float(sensor->fp16.offset);
-            char buf[32];
-            if (v == (int)v) {
-              snprintf(buf, sizeof(buf), "%d", (int)v);
-            } else {
-              snprintf(buf, sizeof(buf), "%.2f", v);
-              char* dot = strchr(buf, '.');
-              if (dot) {
-                char* p = buf + strlen(buf) - 1;
-                while (p > dot && *p == '0') { *(p--) = '\0'; }
-                if (*p == '.') *p = '\0';
-              }
-            }
-            fp16Label->setText(buf);
-          }
         });
 
     paramLines[P_CELLSENSOR] = setupLine(STR_CELLSENSOR, [=](Window* parent, coord_t x, coord_t y) {
