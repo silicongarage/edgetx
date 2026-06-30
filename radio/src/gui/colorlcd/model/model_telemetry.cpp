@@ -670,7 +670,7 @@ class SensorEditWindow : public SubPage
 
     paramLines[P_SCALE] = setupLine(STR_SCALE, [=](Window* parent, coord_t x, coord_t y) {
           scaleDigitEdit = new DigitEdit(
-              parent, {x, y, 95, 0},
+              parent, {x, y, EdgeTxStyles::EDIT_FLD_WIDTH, 0},
               FP16_SCALE_MIN, FP16_SCALE_MAX,
               [=]() -> int { return (int)(fp16_to_float(sensor->fp16.scale) * FP16_INTERNAL_MULTIPLIER + 0.5f); },
               [=](int value) {
@@ -686,7 +686,7 @@ class SensorEditWindow : public SubPage
 
     paramLines[P_FP16OFFSET] = setupLine(STR_OFFSET, [=](Window* parent, coord_t x, coord_t y) {
           offsetDigitEdit = new DigitEdit(
-              parent, {x, y, 95, 0},
+              parent, {x, y, EdgeTxStyles::EDIT_FLD_WIDTH, 0},
               FP16_OFFSET_MIN, FP16_OFFSET_MAX,
               [=]() -> int { float v = fp16_to_float(sensor->fp16.offset) * FP16_INTERNAL_MULTIPLIER; return (int)(v + (v > 0 ? 0.5f : -0.5f)); },
               [=](int value) {
