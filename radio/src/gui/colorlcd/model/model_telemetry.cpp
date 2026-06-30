@@ -659,8 +659,20 @@ class SensorEditWindow : public SubPage
                                sensor->custom.offset = 0;
                              }
                               SET_DIRTY();
-                              telemetryItems[index].clear();
-                              updateSensorParameters();
+                               telemetryItems[index].clear();
+                               
+                               // Clean up any active editing children before rebuild
+                               if (scaleDigitEdit) {
+                                 scaleDigitEdit->cancelEdit();
+                               }
+                               if (offsetDigitEdit) {
+                                 offsetDigitEdit->cancelEdit();
+                               }
+
+                               updateSensorParameters();
+                               // Clear widget references to prevent stale pointers after rebuild
+                               scaleDigitEdit = nullptr;
+                               offsetDigitEdit = nullptr;
                               // Refresh DigitEdit displays after FP16 mode change
                               if (scaleDigitEdit) scaleDigitEdit->update();
                               if (offsetDigitEdit) offsetDigitEdit->update();

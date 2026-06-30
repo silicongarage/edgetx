@@ -225,7 +225,7 @@ static uint32_t getCursorCharIndex(int cursorPos)
           return;
       }
 
-      m_numEdit->m_value = value;  // Update internal value directly (no FP16 re-encode)
+      m_numEdit->_setValue(value);  // Encode to FP16 immediately (matches Ratio behavior)
       lv_label_set_text(m_numEdit->label, m_numEdit->getDisplayVal().c_str());
       update();  // Update textarea display
     }
