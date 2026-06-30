@@ -660,6 +660,9 @@ class SensorEditWindow : public SubPage
                               SET_DIRTY();
                               telemetryItems[index].clear();
                               updateSensorParameters();
+                              // Cancel editing on DigitEdit widgets before rebuild to prevent stale state
+                              if (scaleDigitEdit) scaleDigitEdit->cancelEdit();
+                              if (offsetDigitEdit) offsetDigitEdit->cancelEdit();
                               // Refresh DigitEdit displays after FP16 mode change
                               if (scaleDigitEdit) scaleDigitEdit->update();
                               if (offsetDigitEdit) offsetDigitEdit->update();
