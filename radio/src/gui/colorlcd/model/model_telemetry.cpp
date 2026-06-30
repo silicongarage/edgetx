@@ -688,7 +688,7 @@ class SensorEditWindow : public SubPage
           offsetDigitEdit = new DigitEdit(
               parent, {x, y, EdgeTxStyles::EDIT_FLD_WIDTH, 0},
               FP16_OFFSET_MIN, FP16_OFFSET_MAX,
-              [=]() -> int { return (int)(fp16_to_float(sensor->fp16.offset) * FP16_INTERNAL_MULTIPLIER + 0.5f); },
+              [=]() -> int { float v = fp16_to_float(sensor->fp16.offset) * FP16_INTERNAL_MULTIPLIER; return (int)(v + (v > 0 ? 0.5f : -0.5f)); },
               [=](int value) {
                 sensor->fp16.offset = float_to_fp16((float)value / FP16_INTERNAL_MULTIPLIER);
                 SET_DIRTY();
