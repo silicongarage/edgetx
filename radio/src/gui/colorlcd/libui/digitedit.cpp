@@ -51,8 +51,10 @@ class DigitArea : public FormField, public Fp16EditCallback
   {
     lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_CLICK_FOCUSABLE);
 
-    // Override the pad_textarea theme style's PAD_MEDIUM left padding
-    lv_obj_set_style_pad_left(lvobj, PAD_SMALL, LV_PART_MAIN);
+    // Direct cursor styling — bypass theme's state-dependent cursor styles
+    lv_obj_set_style_bg_color(lvobj, lv_color_hex(0x4488FF), LV_PART_CURSOR);
+    lv_obj_set_style_bg_opa(lvobj, 128, LV_PART_CURSOR);
+    lv_obj_set_style_anim_time(lvobj, 500, LV_PART_CURSOR);
 
     if (parent->getTextFlags() & CENTERED)
       etx_obj_add_style(lvobj, styles->text_align_center, LV_PART_MAIN);
@@ -68,9 +70,6 @@ class DigitArea : public FormField, public Fp16EditCallback
         lv_obj_clear_state(parent->getLvObj(), LV_STATE_FOCUSED);
       }
     });
-
-    // Register custom cursor draw event
-    lv_obj_add_event_cb(lvobj, cursor_draw_cb, LV_EVENT_DRAW_POST, this);
 
     lv_obj_add_event_cb(lvobj, digitedit_cb, LV_EVENT_KEY, this);
 
@@ -93,76 +92,12 @@ class DigitArea : public FormField, public Fp16EditCallback
     return ::getCursorCharIndex(m_cursorPos);
   }
 
-  // Highlight current digit — set EDITED state on overlay so cursor theme style applies
+  // Highlight current digit — position cursor at target character
   void highlightDigit()
   {
     if (lvobj != nullptr) {
-      // Ensure lvobj is visible and has no flags blocking cursor
-      lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_HIDDEN);
-      
-      // Set EDITED state on lvobj so cursor theme style applies
-      if (!lv_obj_has_state(lvobj, LV_STATE_EDITED)) {
-        lv_obj_add_state(lvobj, LV_STATE_EDITED);
-      }
-      
-      // Force cursor shown
-      lv_textarea_t* ta = (lv_textarea_t*)lvobj;
-      if (ta) {
-        ta->cursor.show = 1;
-      }
-      
       lv_textarea_set_cursor_pos(lvobj, getCursorCharIndex());
     }
-  }
-
-  // Custom cursor draw callback — draws a bold underline at the target digit position
-  static void cursor_draw_cb(lv_event_t* e)
-  {
-    DigitArea* edit = static_cast<DigitArea*>(lv_event_get_user_data(e));
-    if (!edit || edit->deleted()) return;
-
-    lv_obj_t* ta = lv_event_get_target(e);
-    if (!ta) return;
-
-    const char* txt = lv_label_get_text(((lv_textarea_t*)ta)->label);
-    uint32_t cur_pos = lv_textarea_get_cursor_pos(ta);
-    if (cur_pos >= 8) return;  // Our format is always "+0000.00" (8 chars)
-
-    const lv_font_t* font = lv_obj_get_style_text_font(ta, LV_PART_MAIN);
-    if (!font) return;
-
-    // Get the character position in the label
-    lv_point_t letter_pos;
-    lv_label_get_letter_pos(((lv_textarea_t*)ta)->label, cur_pos, &letter_pos);
-
-    // Calculate character width
-    uint32_t letter = _lv_txt_encoded_next(&txt[cur_pos], NULL);
-    lv_coord_t char_w = lv_font_get_glyph_width(font, letter ? letter : '0', 0);
-
-    // Get textarea bounds and padding
-    lv_coord_t pad_left = lv_obj_get_style_pad_left(ta, LV_PART_MAIN);
-    lv_coord_t pad_top = lv_obj_get_style_pad_top(ta, LV_PART_MAIN);
-    lv_coord_t ta_h = lv_obj_get_height(ta);
-
-    // Underline position: under the character, near bottom of textarea
-    
-
-    // Draw underline
-    lv_draw_rect_dsc_t dsc;
-    lv_draw_rect_dsc_init(&dsc);
-    dsc.bg_color = lv_color_hex(0x4488FF);  // Bold blue
-    dsc.bg_opa = LV_OPA_COVER;
-    dsc.radius = 0;
-
-    // Underline rect: under the character, at baseline
-    lv_area_t underline;
-    underline.x1 = ta->coords.x1 + pad_left + letter_pos.x - char_w / 2;
-    underline.y1 = ta->coords.y1 + pad_top + ta_h - 4;  // Near bottom
-    underline.x2 = underline.x1 + char_w - 1;
-    underline.y2 = underline.y1 + 3;  // Bold: 4px thick line
-
-    lv_draw_ctx_t* draw_ctx = (lv_draw_ctx_t*)lv_event_get_draw_ctx(e);
-    lv_draw_rect(draw_ctx, &dsc, &underline);
   }
 
   void onEvent(event_t event) override
