@@ -98,12 +98,16 @@ class DigitArea : public FormField, public Fp16EditCallback
       switch (event) {
         case EVT_VIRTUAL_KEY_PLUS:
           value += getCursorStep(m_cursorPos);
-          if (value > m_numEdit->vmax) value = m_numEdit->vmax;
+          if (value > m_numEdit->vmax) value = m_numEdit->vmin;
           break;
 
         case EVT_VIRTUAL_KEY_MINUS:
           value -= getCursorStep(m_cursorPos);
-          if (value < m_numEdit->vmin) value = m_numEdit->vmin;
+          if (value < m_numEdit->vmin) {
+            // Wrap: go to vmax + step, then mod range for clean wrapping
+            int range = m_numEdit->vmax - m_numEdit->vmin;
+            value = m_numEdit->vmin + ((value - m_numEdit->vmin) % (range + 1));
+          }
           break;
 
         case EVT_VIRTUAL_KEY_FORWARD:
@@ -293,17 +297,17 @@ std::string DigitEdit::getDisplayVal()
     return "+0000.00";  // Scale and Offset both show + prefix
   }
 
-  bool isNegative = value < 0 && m_allowSign;
+  int sign = '+';
+  if (m_allowSign && value < 0) {
+    sign = '-';
+    value = -value;  // Convert to absolute for display calculation
+  }
   
   int integerPart = value / 100;
   int decimalPart = value % 100;
 
   char buf[32];
-  if (isNegative) {
-    snprintf(buf, sizeof(buf), "-%04d.%02d", integerPart, decimalPart);
-  } else {
-    snprintf(buf, sizeof(buf), "+%04d.%02d", integerPart, decimalPart);
-  }
+  snprintf(buf, sizeof(buf), "%c%04d.%02d", sign, integerPart, decimalPart);
 
   return buf;
 }
