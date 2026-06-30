@@ -42,10 +42,12 @@ static uint32_t getCursorCharIndex(int cursorPos)
 class DigitArea : public FormField, public Fp16EditCallback
 {
  public:
+  // Get initial cursor position — always start at ones (-3)
   DigitArea(DigitEdit* parent, const rect_t& rect) :
       FormField(parent, rect, etx_textarea_create),
       m_numEdit(parent),
-      m_lastValue(-9999999)  // Force initial update
+      m_lastValue(-9999999),
+      m_cursorPos(-3)  // Start at ones position
   {
     lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_CLICK_FOCUSABLE);
 
@@ -104,9 +106,14 @@ class DigitArea : public FormField, public Fp16EditCallback
         case EVT_VIRTUAL_KEY_MINUS:
           value -= getCursorStep(m_cursorPos);
           if (value < m_numEdit->vmin) {
-            // Wrap: go to vmax + step, then mod range for clean wrapping
-            int range = m_numEdit->vmax - m_numEdit->vmin;
-            value = m_numEdit->vmin + ((value - m_numEdit->vmin) % (range + 1));
+            // For scale (allowSign=false): clamp at 0
+            if (!m_numEdit->m_allowSign) {
+              value = m_numEdit->vmin;
+            } else {
+              // For offset: wrap around to max
+              int range = m_numEdit->vmax - m_numEdit->vmin;
+              value = m_numEdit->vmin + ((value - m_numEdit->vmin) % (range + 1));
+            }
           }
           break;
 
@@ -297,6 +304,11 @@ std::string DigitEdit::getDisplayVal()
     return "+0000.00";  // Scale and Offset both show + prefix
   }
 
+  // For scale (allowSign=false), ensure value is always non-negative
+  if (!m_allowSign && value < 0) {
+    return "+0000.00";
+  }
+
   int sign = '+';
   if (m_allowSign && value < 0) {
     sign = '-';
@@ -304,7 +316,7 @@ std::string DigitEdit::getDisplayVal()
   }
   
   int integerPart = value / 100;
-  int decimalPart = value % 100;
+  int decimalPart = abs(value % 100);
 
   char buf[32];
   snprintf(buf, sizeof(buf), "%c%04d.%02d", sign, integerPart, decimalPart);
