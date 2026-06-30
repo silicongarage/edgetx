@@ -444,20 +444,12 @@ class SensorEditWindow : public SubPage
     }
   }
 
-
-
   void syncRatioDisplay(TelemetrySensor* sensor)
-
-
   {
-    if (ratioNumEdit) ratioNumEdit->setValue(sensor->custom.ratio);
-    std::string s;
     if (pctLabel && sensor->custom.ratio != 0) {
-      s = formatNumberAsString((sensor->custom.ratio * 1000) / 255, PREC1, 0, "", "%");
-      pctLabel->setText(s);
+      pctLabel->setText(formatNumberAsString((sensor->custom.ratio * 1000) / 255, PREC1, 0, "", "%"));
     } else if (pctLabel) {
-      std::string empty;
-      pctLabel->setText(empty);
+      pctLabel->setText("");
     }
   }
 
@@ -667,32 +659,26 @@ class SensorEditWindow : public SubPage
     paramLines[P_FP16MODE] = setupLine(STR_FP16MODE, [=](Window* parent, coord_t x, coord_t y) {
            new ToggleSwitch(parent, {x, y, 0, 0},
                            [=]() { return (uint8_t)sensor->useFp16; },
-                             [=](uint8_t newValue) {
-                               TelemetrySensor* s = sensor;
-                               uint8_t idx = index;
-                               s->useFp16 = newValue;
-                               if (newValue) {
-                                 sensor->fp16.scale = float_to_fp16(1.0f);
-                                 sensor->fp16.offset = 0;
-                               } else {
-                                 sensor->custom.ratio = 1;
-                                 sensor->custom.offset = 0;
-                               }
+                              [=](uint8_t newValue) {
+                                sensor->useFp16 = newValue;
+                                if (newValue) {
+                                  sensor->fp16.scale = float_to_fp16(1.0f);
+                                  sensor->fp16.offset = 0;
+                                } else {
+                                  sensor->custom.ratio = 1;
+                                  sensor->custom.offset = 0;
+                                }
                                 SET_DIRTY();
-                               telemetryItems[idx].clear();
-                               updateSensorParameters();
-                               if (scaleDigitEdit) scaleDigitEdit->cancelEdit();
-                               if (offsetDigitEdit) offsetDigitEdit->cancelEdit();
-                               if (scaleDigitEdit) scaleDigitEdit->update();
-                               if (offsetDigitEdit) offsetDigitEdit->update();
-                               if (ratioNumEdit) {
-                                 ratioNumEdit->setEditMode(false);
-                                 ratioNumEdit->update();
-                               }
-                               if (pctLabel)
-                                 syncRatioDisplay(sensor);
-                               lv_group_focus_obj(body->getLvObj());
-                           });
+                                telemetryItems[index].clear();
+                                updateSensorParameters();
+                                if (scaleDigitEdit) scaleDigitEdit->cancelEdit();
+                                if (offsetDigitEdit) offsetDigitEdit->cancelEdit();
+                                if (scaleDigitEdit) scaleDigitEdit->update();
+                                if (offsetDigitEdit) offsetDigitEdit->update();
+                                if (pctLabel)
+                                  syncRatioDisplay(sensor);
+                                lv_group_focus_obj(body->getLvObj());
+                            });
          });
 
     paramLines[P_SCALE] = setupLine(STR_SCALE, [=](Window* parent, coord_t x, coord_t y) {

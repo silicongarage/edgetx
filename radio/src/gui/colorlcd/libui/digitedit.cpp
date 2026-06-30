@@ -251,8 +251,6 @@ static uint32_t getCursorCharIndex(int cursorPos)
   void openKeyboard() { NumberKeyboard::open(this); }
   void directEdit() { FormField::onClicked(); }
 
-  void updateCursor() { }
-
   void update()
   {
     if (lvobj != nullptr) {
@@ -368,9 +366,7 @@ void DigitEdit::openEdit()
 #endif
 
   // Set FP16 field AFTER openKeyboard() so open()'s clear doesn't undo it
-  
   NumberKeyboard::setFp16Field(edit);
-
   lv_obj_add_state(lvobj, LV_STATE_FOCUSED);
 }
 
@@ -400,9 +396,9 @@ std::string DigitEdit::getDisplayVal()
   int sign = '+';
   if (m_allowSign && value < 0) {
     sign = '-';
-    value = -value;  // Convert to absolute for display calculation
+    value = -value;
   }
-  
+
   int integerPart = value / 100;
   int decimalPart = abs(value % 100);
 

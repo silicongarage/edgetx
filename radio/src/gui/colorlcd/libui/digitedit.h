@@ -50,9 +50,9 @@ class DigitEdit : public TextButton
    // Set value and encode to FP16 (public interface matching NumberEdit)
    void setValue(int value);
 
-   // Clear editing child to prevent stale references after mode changes
-  void cancelEdit() { NumberKeyboard::clearFp16Field(); edit = nullptr; }
-   
+    // Clear FP16 keyboard field and editing child after mode changes
+    void cancelEdit() { NumberKeyboard::clearFp16Field(); edit = nullptr; }
+
    void setDefault(int value) { vdefault = value; }
    void setAllowSign(bool allow) { m_allowSign = allow; }
 
