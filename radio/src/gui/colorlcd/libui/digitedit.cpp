@@ -100,15 +100,6 @@ class DigitArea : public FormField, public Fp16EditCallback
       switch (event) {
         case EVT_VIRTUAL_KEY_PLUS: {
           value += getCursorStep(m_cursorPos);
-          // DEBUG: log to file for debugging
-          FILE* f = fopen("/tmp/digitedit.log", "a");
-          if (f) {
-            char buf[128];
-            snprintf(buf, sizeof(buf), "PLUS cursorPos=%d step=%d value_before=%d value_after=%d vmax=%d\n",
-                     m_cursorPos, getCursorStep(m_cursorPos), value - getCursorStep(m_cursorPos), value, m_numEdit->vmax);
-            fwrite(buf, 1, strlen(buf), f);
-            fclose(f);
-          }
           if (value > m_numEdit->vmax) value = m_numEdit->vmin;
           break;
         }
@@ -325,8 +316,11 @@ std::string DigitEdit::getDisplayVal()
     value = -value;  // Convert to absolute for display calculation
   }
   
-  int integerPart = value / 100;
-  int decimalPart = abs(value % 100);
+  // Round to nearest cent: add half of display step (0.5 cents in scaled value)
+  int roundedValue = value + 5;
+  
+  int integerPart = roundedValue / 100;
+  int decimalPart = abs(roundedValue % 100);
 
   char buf[32];
   snprintf(buf, sizeof(buf), "%c%04d.%02d", sign, integerPart, decimalPart);
