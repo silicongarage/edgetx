@@ -62,6 +62,10 @@ static uint32_t getCursorCharIndex(int cursorPos)
 
     setFocusHandler([=](bool focus) {
       if (!focus && editMode) {
+        // Save final value to FP16 when editing ends
+        if (m_numEdit && m_numEdit->_setValue) {
+          m_numEdit->_setValue(m_numEdit->m_value);
+        }
         setEditMode(false);
         hide();
         lv_obj_clear_state(parent->getLvObj(), LV_STATE_FOCUSED);
@@ -151,7 +155,7 @@ static uint32_t getCursorCharIndex(int cursorPos)
                   event);
 
     if (editMode) {
-      int value = m_numEdit->_getValue();
+      int value = m_numEdit->m_value;  // Use internal value, don't re-decode from FP16
       switch (event) {
         case EVT_VIRTUAL_KEY_PLUS: {
           value += getCursorStep(m_cursorPos);
@@ -212,9 +216,9 @@ static uint32_t getCursorCharIndex(int cursorPos)
           return;
       }
 
-      m_numEdit->_setValue(value);
+      m_numEdit->m_value = value;  // Update internal value directly (no FP16 re-encode)
       lv_label_set_text(m_numEdit->label, m_numEdit->getDisplayVal().c_str());
-      update();
+      update();  // Update textarea display
     }
 
     FormField::onEvent(event);
@@ -252,6 +256,7 @@ static uint32_t getCursorCharIndex(int cursorPos)
  protected:
   DigitEdit* m_numEdit = nullptr;
   lv_obj_t* m_cursorOverlay = nullptr;
+  bool m_lastValueSet = false;
   int m_cursorPos = -3;  // cursor position: -1=hundredths, -2=tenths, -3=ones(start), -4=tens, -5=hundreds, -6=thousands
   int m_lastValue;       // track last displayed value
 
@@ -328,6 +333,11 @@ void DigitEdit::openEdit()
 
     edit->setChangeHandler([=]() { update(); });
   }
+  // Initialize m_value from FP16 source (only done once at open)
+  if (!edit->m_lastValueSet) {
+    m_value = _getValue();
+    edit->m_lastValueSet = true;
+  }
   edit->update();
   edit->show();
 
@@ -362,7 +372,7 @@ void DigitEdit::update()
 
 std::string DigitEdit::getDisplayVal()
 {
-  int value = _getValue();
+  int value = getEditingValue();
   
   // Handle zero case — always show sign for consistent width
   if (value == 0) {

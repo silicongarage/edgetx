@@ -40,18 +40,21 @@ class DigitEdit : public TextButton
   }
 #endif
 
-  virtual void update();
+   virtual void update();
 
-  void setDefault(int value) { vdefault = value; }
+   int getEditingValue() const { return edit ? m_value : _getValue(); }
+   
+   void setDefault(int value) { vdefault = value; }
   void setAllowSign(bool allow) { m_allowSign = allow; }
 
  protected:
   friend class DigitArea;
 
-  DigitArea* edit = nullptr;
-  std::function<int()> _getValue;
-  std::function<void(int)> _setValue;
-  int vdefault = 0;
+   DigitArea* edit = nullptr;
+   std::function<int()> _getValue;
+   std::function<void(int)> _setValue;
+   int m_value = 0;
+   int vdefault = 0;
   int vmin;
   int vmax;
   bool m_allowSign = false;
