@@ -42,8 +42,6 @@ static uint32_t getCursorCharIndex(int cursorPos)
  class DigitArea : public FormField, public Fp16EditCallback
  {
   public:
-   ~DigitArea() { lv_style_reset(&digit_cursor_style); }
-
    // Get initial cursor position — always start at ones (-3)
   DigitArea(DigitEdit* parent, const rect_t& rect) :
       FormField(parent, rect, etx_textarea_create),
@@ -52,12 +50,6 @@ static uint32_t getCursorCharIndex(int cursorPos)
       m_cursorPos(-3)  // Explicitly start at ones position
   {
     lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_CLICK_FOCUSABLE);
-
-    // Force cursor visibility — always-on cursor style regardless of state
-    lv_style_init(&digit_cursor_style);
-    lv_style_set_bg_color(&digit_cursor_style, lv_palette_main(LV_PALETTE_BLUE));
-    lv_style_set_bg_opa(&digit_cursor_style, LV_OPA_COVER);
-    lv_obj_add_style(lvobj, &digit_cursor_style, LV_PART_CURSOR);
 
     if (parent->getTextFlags() & CENTERED)
       etx_obj_add_style(lvobj, styles->text_align_center, LV_PART_MAIN);
@@ -209,7 +201,6 @@ static uint32_t getCursorCharIndex(int cursorPos)
 
  protected:
   DigitEdit* m_numEdit = nullptr;
-  lv_style_t digit_cursor_style = {};
   int m_cursorPos = -3;  // cursor position: -1=hundredths, -2=tenths, -3=ones(start), -4=tens, -5=hundreds, -6=thousands
   int m_lastValue;       // track last displayed value
 
@@ -282,12 +273,14 @@ void DigitEdit::openEdit()
   edit->show();
 
   lv_group_focus_obj(edit->getLvObj());
+
+  // Set EDITED state so theme's LV_PART_CURSOR | LV_STATE_EDITED style applies
   lv_obj_add_state(edit->getLvObj(), LV_STATE_EDITED);
 
-  // Position cursor at default digit — after FOCUSED event and EDITED state
+  // Position cursor at default digit
   lv_textarea_set_cursor_pos(edit->getLvObj(), 4);
 
-  // Set FP16 field and open keyboard
+  // Always set FP16 field so NumberKeyboard buttons work (<<, >>, +, -)
   NumberKeyboard::setFp16Field(edit);
 
 #if defined(HARDWARE_KEYS)
@@ -303,9 +296,6 @@ void DigitEdit::openEdit()
 #endif
 
   lv_obj_add_state(lvobj, LV_STATE_FOCUSED);
-  
-  // Reposition cursor after keyboard opens (keyboard may clear text area state)
-  lv_textarea_set_cursor_pos(edit->getLvObj(), 4);
 }
 
 void DigitEdit::update()
