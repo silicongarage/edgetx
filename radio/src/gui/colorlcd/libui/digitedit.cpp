@@ -47,7 +47,7 @@ class DigitArea : public FormField, public Fp16EditCallback
       FormField(parent, rect, etx_textarea_create),
       m_numEdit(parent),
       m_lastValue(-9999999),
-      m_cursorPos(-3)  // Start at ones position
+      m_cursorPos(-3)  // Explicitly start at ones position
   {
     lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_CLICK_FOCUSABLE);
 
