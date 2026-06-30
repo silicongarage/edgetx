@@ -316,11 +316,8 @@ std::string DigitEdit::getDisplayVal()
     value = -value;  // Convert to absolute for display calculation
   }
   
-  // Round to nearest cent: add half of display step (0.5 cents in scaled value)
-  int roundedValue = value + 5;
-  
-  int integerPart = roundedValue / 100;
-  int decimalPart = abs(roundedValue % 100);
+  int integerPart = value / 100;
+  int decimalPart = abs(value % 100);
 
   char buf[32];
   snprintf(buf, sizeof(buf), "%c%04d.%02d", sign, integerPart, decimalPart);
