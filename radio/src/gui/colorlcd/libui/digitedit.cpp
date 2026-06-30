@@ -98,10 +98,20 @@ class DigitArea : public FormField, public Fp16EditCallback
     if (editMode) {
       int value = m_numEdit->_getValue();
       switch (event) {
-        case EVT_VIRTUAL_KEY_PLUS:
+        case EVT_VIRTUAL_KEY_PLUS: {
           value += getCursorStep(m_cursorPos);
+          // DEBUG: log to file for debugging
+          FILE* f = fopen("/tmp/digitedit.log", "a");
+          if (f) {
+            char buf[128];
+            snprintf(buf, sizeof(buf), "PLUS cursorPos=%d step=%d value_before=%d value_after=%d vmax=%d\n",
+                     m_cursorPos, getCursorStep(m_cursorPos), value - getCursorStep(m_cursorPos), value, m_numEdit->vmax);
+            fwrite(buf, 1, strlen(buf), f);
+            fclose(f);
+          }
           if (value > m_numEdit->vmax) value = m_numEdit->vmin;
           break;
+        }
 
         case EVT_VIRTUAL_KEY_MINUS:
           value -= getCursorStep(m_cursorPos);
