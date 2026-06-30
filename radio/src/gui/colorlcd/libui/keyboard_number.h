@@ -33,6 +33,7 @@ class NumberKeyboard : public Keyboard
 
   static void open(FormField* field);
   static void setFp16Field(Fp16EditCallback* edit);
+  static void clearFp16Field();
 
   void handleEvent(const char* btn);
 

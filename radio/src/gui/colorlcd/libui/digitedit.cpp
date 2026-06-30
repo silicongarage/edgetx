@@ -75,6 +75,8 @@ static uint32_t getCursorCharIndex(int cursorPos)
         if (m_numEdit && m_numEdit->m_onFp16ValueChanged) {
           m_numEdit->m_onFp16ValueChanged();
         }
+        // Clear static NumberKeyboard fp16 pointer to prevent dangling reference
+        NumberKeyboard::setFp16Field(nullptr);
         setEditMode(false);
         hide();
         lv_obj_clear_state(parent->getLvObj(), LV_STATE_FOCUSED);
@@ -334,15 +336,13 @@ void DigitEdit::openEdit()
   if (edit == nullptr) {
     edit = new DigitArea(this, rect);
 
-    // Create cursor highlight overlay — sibling of the textarea, on top
+    edit->setChangeHandler([=]() { update(); });
+    edit->setEditMode(true);
     edit->m_cursorOverlay = lv_obj_create(lv_obj_get_parent(edit->getLvObj()));
     lv_obj_set_size(edit->m_cursorOverlay, 0, LV_PCT(100));
     lv_obj_clear_flag(edit->m_cursorOverlay, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_flag(edit->m_cursorOverlay, LV_OBJ_FLAG_IGNORE_LAYOUT);
     lv_obj_move_foreground(edit->m_cursorOverlay);
-
-     edit->setChangeHandler([=]() { update(); });
-     edit->setEditMode(true);
    }
 
   // Initialize m_value from FP16 source (only done once at open)
@@ -353,10 +353,7 @@ void DigitEdit::openEdit()
   edit->update();
   edit->show();
 
-  lv_group_focus_obj(edit->getLvObj());
-
-  // Always set FP16 field so NumberKeyboard buttons work (<<, >>, +, -)
-  NumberKeyboard::setFp16Field(edit);
+   lv_group_focus_obj(edit->getLvObj());
 
 #if defined(HARDWARE_KEYS)
     lv_indev_type_t indev_type = lv_indev_get_type(lv_indev_get_act());
@@ -369,6 +366,10 @@ void DigitEdit::openEdit()
     // Simulator: always open keyboard for pointer input
     edit->openKeyboard();
 #endif
+
+  // Set FP16 field AFTER openKeyboard() so open()'s clear doesn't undo it
+  
+  NumberKeyboard::setFp16Field(edit);
 
   lv_obj_add_state(lvobj, LV_STATE_FOCUSED);
 }

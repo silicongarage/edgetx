@@ -51,7 +51,7 @@ class DigitEdit : public TextButton
    void setValue(int value);
 
    // Clear editing child to prevent stale references after mode changes
-   void cancelEdit() { edit = nullptr; }
+  void cancelEdit() { NumberKeyboard::clearFp16Field(); edit = nullptr; }
    
    void setDefault(int value) { vdefault = value; }
    void setAllowSign(bool allow) { m_allowSign = allow; }

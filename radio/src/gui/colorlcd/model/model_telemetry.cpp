@@ -404,6 +404,8 @@ class SensorEditWindow : public SubPage
 
   DigitEdit* scaleDigitEdit = nullptr;
   DigitEdit* offsetDigitEdit = nullptr;
+  NumberEdit* ratioNumEdit = nullptr;
+  StaticText* pctLabel = nullptr;
 
   void buildHeader(Window* window)
   {
@@ -439,6 +441,23 @@ class SensorEditWindow : public SubPage
         headerValue->setText(STR_SENSOR + std::to_string(index + 1) + " = " +
                              STR_NA);
       }
+    }
+  }
+
+
+
+  void syncRatioDisplay(TelemetrySensor* sensor)
+
+
+  {
+    if (ratioNumEdit) ratioNumEdit->setValue(sensor->custom.ratio);
+    std::string s;
+    if (pctLabel && sensor->custom.ratio != 0) {
+      s = formatNumberAsString((sensor->custom.ratio * 1000) / 255, PREC1, 0, "", "%");
+      pctLabel->setText(s);
+    } else if (pctLabel) {
+      std::string empty;
+      pctLabel->setText(empty);
     }
   }
 
@@ -648,26 +667,31 @@ class SensorEditWindow : public SubPage
     paramLines[P_FP16MODE] = setupLine(STR_FP16MODE, [=](Window* parent, coord_t x, coord_t y) {
            new ToggleSwitch(parent, {x, y, 0, 0},
                            [=]() { return (uint8_t)sensor->useFp16; },
-                           [=](uint8_t newValue) {
-                             sensor->useFp16 = newValue;
-                             if (newValue) {
-                               sensor->fp16.scale = float_to_fp16(1.0f);
-                               sensor->fp16.offset = 0;
-                             } else {
-                               sensor->custom.ratio = 1;
-                               sensor->custom.offset = 0;
-                             }
-                              SET_DIRTY();
-                              telemetryItems[index].clear();
-                              updateSensorParameters();
-                              // Cancel editing on DigitEdit widgets before rebuild to prevent stale state
-                              if (scaleDigitEdit) scaleDigitEdit->cancelEdit();
-                              if (offsetDigitEdit) offsetDigitEdit->cancelEdit();
-                              // Refresh DigitEdit displays after FP16 mode change
-                              if (scaleDigitEdit) scaleDigitEdit->update();
-                              if (offsetDigitEdit) offsetDigitEdit->update();
-                              // Prevent Ratio from entering edit mode after rebuild
-                              lv_group_focus_obj(body->getLvObj());
+                             [=](uint8_t newValue) {
+                               TelemetrySensor* s = sensor;
+                               uint8_t idx = index;
+                               s->useFp16 = newValue;
+                               if (newValue) {
+                                 sensor->fp16.scale = float_to_fp16(1.0f);
+                                 sensor->fp16.offset = 0;
+                               } else {
+                                 sensor->custom.ratio = 1;
+                                 sensor->custom.offset = 0;
+                               }
+                                SET_DIRTY();
+                               telemetryItems[idx].clear();
+                               updateSensorParameters();
+                               if (scaleDigitEdit) scaleDigitEdit->cancelEdit();
+                               if (offsetDigitEdit) offsetDigitEdit->cancelEdit();
+                               if (scaleDigitEdit) scaleDigitEdit->update();
+                               if (offsetDigitEdit) offsetDigitEdit->update();
+                               if (ratioNumEdit) {
+                                 ratioNumEdit->setEditMode(false);
+                                 ratioNumEdit->update();
+                               }
+                               if (pctLabel)
+                                 syncRatioDisplay(sensor);
+                               lv_group_focus_obj(body->getLvObj());
                            });
          });
 
@@ -736,25 +760,31 @@ class SensorEditWindow : public SubPage
         });
 
     paramLines[P_RATIO] = setupLine(STR_RATIO, [=](Window* parent, coord_t x, coord_t y) {
-          auto pct = new StaticText(parent, {x + NUM_EDIT_W + PAD_MEDIUM, y + PAD_MEDIUM, 0, 0}, "");
-          auto num = new NumberEdit(
+          StaticText* pct = new StaticText(parent, {x + NUM_EDIT_W + PAD_MEDIUM, y + PAD_MEDIUM, 0, 0}, "");
+          pctLabel = pct;
+          NumberEdit* num = new NumberEdit(
               parent, {x, y, NUM_EDIT_W, 0}, 0, MIXSRC_MAX_VALUE,
               GET_DEFAULT(sensor->custom.ratio),
               [=](int32_t value) {
                 sensor->custom.ratio = value;
-                std::string s("");
-                if (sensor->custom.ratio != 0)
-                  s = formatNumberAsString((sensor->custom.ratio * 1000) / 255, PREC1, 0, "", "%");
-                pct->setText(s);
+                if (sensor->custom.ratio != 0) {
+                  std::string s2 = formatNumberAsString((sensor->custom.ratio * 1000) / 255, PREC1, 0, "", "%");
+                  pct->setText(s2);
+                } else {
+                  std::string empty;
+                  pct->setText(empty);
+                }
                 SET_DIRTY();
               },
               PREC1);
+          ratioNumEdit = num;
           num->setZeroText("-");
-          std::string s("");
-          if (sensor->custom.ratio != 0)
-            s = formatNumberAsString((sensor->custom.ratio * 1000) / 255, PREC1, 0, "", "%");
-          pct->setText(s);
-        });
+          if (sensor->custom.ratio != 0) {
+            std::string s2 = formatNumberAsString((sensor->custom.ratio * 1000) / 255, PREC1, 0, "", "%");
+            pct->setText(s2);
+          }
+
+        });  // close setupLine lambda and call
 
     paramLines[P_CELLINDEX] = setupLine(STR_CELLINDEX, [=](Window* parent, coord_t x, coord_t y) {
           new Choice(parent, {x, y, 0, 0}, STR_VCELLINDEX,

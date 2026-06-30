@@ -26,6 +26,11 @@ void NumberKeyboard::setFp16Field(Fp16EditCallback* edit)
   _fp16Edit = edit;
 }
 
+void NumberKeyboard::clearFp16Field()
+{
+  _fp16Edit = nullptr;
+}
+
 #include "numberedit.h"
 
 constexpr coord_t KEYBOARD_HEIGHT = 90;
@@ -80,49 +85,49 @@ void NumberKeyboard::handleEvent(const char* btn)
 void NumberKeyboard::decLarge()
 {
   if (_fp16Edit) { _fp16Edit->decLarge(); }
-  else { ((NumberEdit*)field)->onEvent(EVT_VIRTUAL_KEY_BACKWARD); }
+  else { field->onEvent(EVT_VIRTUAL_KEY_BACKWARD); }
 }
 
 void NumberKeyboard::decSmall()
 {
   if (_fp16Edit) { _fp16Edit->decSmall(); }
-  else { ((NumberEdit*)field)->onEvent(EVT_VIRTUAL_KEY_MINUS); }
+  else { field->onEvent(EVT_VIRTUAL_KEY_MINUS); }
 }
 
 void NumberKeyboard::incSmall()
 {
   if (_fp16Edit) { _fp16Edit->incSmall(); }
-  else { ((NumberEdit*)field)->onEvent(EVT_VIRTUAL_KEY_PLUS); }
+  else { field->onEvent(EVT_VIRTUAL_KEY_PLUS); }
 }
 
 void NumberKeyboard::incLarge()
 {
   if (_fp16Edit) { _fp16Edit->incLarge(); }
-  else { ((NumberEdit*)field)->onEvent(EVT_VIRTUAL_KEY_FORWARD); }
+  else { field->onEvent(EVT_VIRTUAL_KEY_FORWARD); }
 }
 
 void NumberKeyboard::setMIN()
 {
   if (_fp16Edit) { _fp16Edit->setMIN(); }
-  else { ((NumberEdit*)field)->onEvent(EVT_VIRTUAL_KEY_MIN); }
+  else { field->onEvent(EVT_VIRTUAL_KEY_MIN); }
 }
 
 void NumberKeyboard::setMAX()
 {
   if (_fp16Edit) { _fp16Edit->setMAX(); }
-  else { ((NumberEdit*)field)->onEvent(EVT_VIRTUAL_KEY_MAX); }
+  else { field->onEvent(EVT_VIRTUAL_KEY_MAX); }
 }
 
 void NumberKeyboard::setDEF()
 {
   if (_fp16Edit) { _fp16Edit->setDEF(); }
-  else { ((NumberEdit*)field)->onEvent(EVT_VIRTUAL_KEY_DEFAULT); }
+  else { field->onEvent(EVT_VIRTUAL_KEY_DEFAULT); }
 }
 
 void NumberKeyboard::changeSign()
 {
   if (_fp16Edit) { _fp16Edit->changeSign(); }
-  else { ((NumberEdit*)field)->onEvent(EVT_VIRTUAL_KEY_SIGN); }
+  else { field->onEvent(EVT_VIRTUAL_KEY_SIGN); }
 }
 
 #if defined(HARDWARE_KEYS)
@@ -179,6 +184,7 @@ void NumberKeyboard::open(FormField* field)
   lv_obj_clear_flag(_instance->keyboard, LV_OBJ_FLAG_HIDDEN);
 
   _instance->setField(field);
+  clearFp16Field();
 
   auto kb = _instance->keyboard;
   lv_keyboard_set_textarea(kb, nullptr);
