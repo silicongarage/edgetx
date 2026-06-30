@@ -272,11 +272,11 @@ void DigitEdit::openEdit()
   edit->update();
   edit->show();
 
-  // Position cursor at default digit before opening keyboard
-  lv_textarea_set_cursor_pos(edit->getLvObj(), 4);
-
   lv_group_focus_obj(edit->getLvObj());
   lv_obj_add_state(edit->getLvObj(), LV_STATE_EDITED);
+
+  // Position cursor at default digit — must come after FOCUSED event fires
+  lv_textarea_set_cursor_pos(edit->getLvObj(), 4);
 
   // Always set FP16 field so NumberKeyboard buttons work (<<, >>, +, -)
   NumberKeyboard::setFp16Field(edit);
