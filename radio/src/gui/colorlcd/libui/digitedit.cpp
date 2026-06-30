@@ -51,9 +51,6 @@ class DigitArea : public FormField, public Fp16EditCallback
   {
     lv_obj_clear_flag(lvobj, LV_OBJ_FLAG_CLICK_FOCUSABLE);
 
-    // Override the pad_textarea theme style's PAD_MEDIUM left padding
-    lv_obj_set_style_pad_left(lvobj, PAD_SMALL, LV_PART_MAIN);
-
     if (parent->getTextFlags() & CENTERED)
       etx_obj_add_style(lvobj, styles->text_align_center, LV_PART_MAIN);
     else
@@ -90,11 +87,11 @@ class DigitArea : public FormField, public Fp16EditCallback
     return ::getCursorCharIndex(m_cursorPos);
   }
 
-  // Highlight current digit — position LVGL cursor at target character index
+  // Highlight current digit — explicitly set cursor position and state
   void highlightDigit()
   {
     if (lvobj != nullptr) {
-      lv_obj_update_layout(lvobj);  // Ensure label letter positions are calculated before setting cursor
+      lv_obj_add_state(lvobj, LV_STATE_EDITED);
       lv_textarea_set_cursor_pos(lvobj, getCursorCharIndex());
     }
   }
