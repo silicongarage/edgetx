@@ -719,10 +719,11 @@ int32_t TelemetrySensor::getValue(int32_t value, uint8_t unit, uint8_t prec) con
 {
   if (type == TELEM_TYPE_CUSTOM) {
     if (useFp16 && fp16.scale) {
-      // FP16 method: result = raw_value * scale + offset (both stored as IEEE 754 half-precision)
-      float scaledValue = value * fp16_to_float(fp16.scale);
-      float offsetVal = fp16_to_float(fp16.offset);
-      value = (int32_t)(scaledValue + offsetVal);
+      // FP16 method: round scale/offset to 2 decimals (matching green box display),
+      // then round final result to nearest int for "get what you see" consistency
+      float scale = round2(fp16_to_float(fp16.scale));
+      float offset = round2(fp16_to_float(fp16.offset));
+      value = roundFloatToInt32(value * scale + offset);
     } else if (custom.ratio) {
       // Legacy method: result = (ratio * raw / 255) + offset
       value = (custom.ratio * value + 122) / 255;  //  122/255 (0.48) is to aproximate up (ceiling) 

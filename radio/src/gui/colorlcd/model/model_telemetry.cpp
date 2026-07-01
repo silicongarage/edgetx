@@ -406,6 +406,8 @@ class SensorEditWindow : public SubPage
   DigitEdit* offsetDigitEdit = nullptr;
   NumberEdit* ratioNumEdit = nullptr;
   StaticText* pctLabel = nullptr;
+  StaticText* scaleFp16Label = nullptr;
+  StaticText* offsetFp16Label = nullptr;
 
   void buildHeader(Window* window)
   {
@@ -451,6 +453,16 @@ class SensorEditWindow : public SubPage
     } else if (pctLabel) {
       pctLabel->setText("");
     }
+  }
+
+  void updateFp16Label(StaticText* label, DigitEdit* edit)
+  {
+    if (!label || !edit) return;
+    int value = edit->getEditingValue();
+    uint16_t fp16 = float_to_fp16((float)value / FP16_INTERNAL_MULTIPLIER);
+    float fpFloat = fp16_to_float(fp16);
+    int rounded = (int)(fpFloat * FP16_INTERNAL_MULTIPLIER + (fpFloat >= 0 ? 0.5f : -0.5f));
+    label->setText(formatNumberAsString(rounded, PREC2));
   }
 
   void updateSensorParameters()
@@ -675,41 +687,59 @@ class SensorEditWindow : public SubPage
                                 if (offsetDigitEdit) offsetDigitEdit->cancelEdit();
                                 if (scaleDigitEdit) scaleDigitEdit->update();
                                 if (offsetDigitEdit) offsetDigitEdit->update();
-                                if (pctLabel)
-                                  syncRatioDisplay(sensor);
-                                lv_group_focus_obj(body->getLvObj());
+                                 if (pctLabel)
+                                   syncRatioDisplay(sensor);
+                                  updateFp16Label(scaleFp16Label, scaleDigitEdit);
+                                  updateFp16Label(offsetFp16Label, offsetDigitEdit);
+                                 lv_group_focus_obj(body->getLvObj());
                             });
          });
 
-    paramLines[P_SCALE] = setupLine(STR_SCALE, [=](Window* parent, coord_t x, coord_t y) {
+     paramLines[P_SCALE] = setupLine(STR_SCALE, [=](Window* parent, coord_t x, coord_t y) {
           scaleDigitEdit = new DigitEdit(
               parent, {x, y, EdgeTxStyles::EDIT_FLD_WIDTH, 0},
               FP16_SCALE_MIN, FP16_SCALE_MAX,
               [=]() -> int { return (int)(fp16_to_float(sensor->fp16.scale) * FP16_INTERNAL_MULTIPLIER + 0.5f); },
-              [=](int value) {
-                sensor->fp16.scale = float_to_fp16((float)value / FP16_INTERNAL_MULTIPLIER);
-                sensor->useFp16 = (sensor->fp16.scale != 0);
-                SET_DIRTY();
-                telemetryItems[index].clear();
-              },
+               [=](int value) {
+                 sensor->fp16.scale = float_to_fp16((float)value / FP16_INTERNAL_MULTIPLIER);
+                 sensor->useFp16 = (sensor->fp16.scale != 0);
+                 SET_DIRTY();
+               },
                RIGHT);
           scaleDigitEdit->setDefault(FP16_INTERNAL_MULTIPLIER); // DEF = 1.00
           scaleDigitEdit->setAllowSign(false); // Scale is always positive
+           scaleFp16Label = new StaticText(parent, {x + EdgeTxStyles::EDIT_FLD_WIDTH + PAD_MEDIUM, y + PAD_MEDIUM, 0, 0}, "");
+          lv_obj_set_style_bg_color(scaleFp16Label->getLvObj(), lv_color_make(144, 238, 144), LV_PART_MAIN);
+          lv_obj_set_style_bg_opa(scaleFp16Label->getLvObj(), LV_OPA_COVER, LV_PART_MAIN);
+          lv_obj_set_style_radius(scaleFp16Label->getLvObj(), 3, LV_PART_MAIN);
+          lv_obj_set_style_text_color(scaleFp16Label->getLvObj(), makeLvColor(COLOR_THEME_PRIMARY1_INDEX), LV_PART_MAIN);
+          scaleDigitEdit->setOnFp16ValueChanged([=]() {
+             updateFp16Label(scaleFp16Label, scaleDigitEdit);
+          });
+          updateFp16Label(scaleFp16Label, scaleDigitEdit);
         });
 
-    paramLines[P_FP16OFFSET] = setupLine(STR_OFFSET, [=](Window* parent, coord_t x, coord_t y) {
+     paramLines[P_FP16OFFSET] = setupLine(STR_OFFSET, [=](Window* parent, coord_t x, coord_t y) {
           offsetDigitEdit = new DigitEdit(
               parent, {x, y, EdgeTxStyles::EDIT_FLD_WIDTH, 0},
               FP16_OFFSET_MIN, FP16_OFFSET_MAX,
               [=]() -> int { float v = fp16_to_float(sensor->fp16.offset) * FP16_INTERNAL_MULTIPLIER; return (int)(v + (v > 0 ? 0.5f : -0.5f)); },
-              [=](int value) {
-                sensor->fp16.offset = float_to_fp16((float)value / FP16_INTERNAL_MULTIPLIER);
-                SET_DIRTY();
-                telemetryItems[index].clear();
-              },
+               [=](int value) {
+                 sensor->fp16.offset = float_to_fp16((float)value / FP16_INTERNAL_MULTIPLIER);
+                 SET_DIRTY();
+               },
               RIGHT);
-           offsetDigitEdit->setDefault(0); // DEF = 0.00
+            offsetDigitEdit->setDefault(0); // DEF = 0.00
           offsetDigitEdit->setAllowSign(true); // Offset can be negative
+           offsetFp16Label = new StaticText(parent, {x + EdgeTxStyles::EDIT_FLD_WIDTH + PAD_MEDIUM, y + PAD_MEDIUM, 0, 0}, "");
+          lv_obj_set_style_bg_color(offsetFp16Label->getLvObj(), lv_color_make(144, 238, 144), LV_PART_MAIN);
+          lv_obj_set_style_bg_opa(offsetFp16Label->getLvObj(), LV_OPA_COVER, LV_PART_MAIN);
+          lv_obj_set_style_radius(offsetFp16Label->getLvObj(), 3, LV_PART_MAIN);
+          lv_obj_set_style_text_color(offsetFp16Label->getLvObj(), makeLvColor(COLOR_THEME_PRIMARY1_INDEX), LV_PART_MAIN);
+          offsetDigitEdit->setOnFp16ValueChanged([=]() {
+             updateFp16Label(offsetFp16Label, offsetDigitEdit);
+          });
+          updateFp16Label(offsetFp16Label, offsetDigitEdit);
         });
 
     paramLines[P_CELLSENSOR] = setupLine(STR_CELLSENSOR, [=](Window* parent, coord_t x, coord_t y) {

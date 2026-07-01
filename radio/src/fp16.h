@@ -9,6 +9,20 @@
 
 #pragma once
 
+// Round a float to FP16_DECIMALS decimal places (matching UI display precision)
+// Aligns computation with the values shown in the green FP16 feedback box
+static inline float round2(float f)
+{
+  return (float)((int32_t)(f * 100.0f + (f >= 0 ? 0.5f : -0.5f))) / 100.0f;
+}
+
+// Round a float toward the nearest int32_t (round-half-away-from-zero)
+// Used for the final int32_t cast so the result matches what the user sees
+static inline int32_t roundFloatToInt32(float f)
+{
+  return (int32_t)(f + (f >= 0 ? 0.5f : -0.5f));
+}
+
 #include <stdint.h>
 
 // Encode a float to FP16 (stored as uint16_t)

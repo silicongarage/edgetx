@@ -63,10 +63,6 @@ static uint32_t getCursorCharIndex(int cursorPos)
 
     setFocusHandler([=](bool focus) {
       if (!focus && editMode) {
-        // Save final value to FP16 when editing ends (via LV_EVENT_DEFOCUSED)
-        if (m_numEdit && m_numEdit->_setValue) {
-          m_numEdit->_setValue(m_numEdit->m_value);
-        }
         // Notify edited handler (like NumberEdit::onEdited)
         if (m_numEdit && m_numEdit->m_onEdited) {
           m_numEdit->m_onEdited(m_numEdit->m_value);
@@ -231,6 +227,13 @@ static uint32_t getCursorCharIndex(int cursorPos)
       m_numEdit->m_value = value;  // Update internal value directly (no FP16 re-encode yet)
       lv_label_set_text(m_numEdit->label, m_numEdit->getDisplayVal().c_str());
       update();  // Update textarea display
+
+      // Persist FP16 value to sensor on every change (like NumberEdit does for Ratio)
+      if (m_numEdit && m_numEdit->_setValue) {
+        m_numEdit->_setValue(value);
+      }
+      if (m_numEdit && m_numEdit->m_onFp16ValueChanged)
+        m_numEdit->m_onFp16ValueChanged();
     }
 
 
