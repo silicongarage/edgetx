@@ -63,7 +63,7 @@ static uint32_t getCursorCharIndex(int cursorPos)
 
     setFocusHandler([=](bool focus) {
       if (!focus && editMode) {
-        // Save final value to FP16 when editing ends
+        // Save final value to FP16 when editing ends (via LV_EVENT_DEFOCUSED)
         if (m_numEdit && m_numEdit->_setValue) {
           m_numEdit->_setValue(m_numEdit->m_value);
         }
@@ -79,7 +79,8 @@ static uint32_t getCursorCharIndex(int cursorPos)
         NumberKeyboard::setFp16Field(nullptr);
         setEditMode(false);
         hide();
-        lv_obj_clear_state(parent->getLvObj(), LV_STATE_FOCUSED);
+        lv_obj_clear_state(parent->getLvObj(), LV_STATE_FOCUSED | LV_STATE_EDITED);
+        lv_obj_clear_state(lvobj, LV_STATE_EDITED);
       }
     });
 
@@ -334,7 +335,16 @@ void DigitEdit::openEdit()
   if (edit == nullptr) {
     edit = new DigitArea(this, rect);
 
-    edit->setChangeHandler([=]() { update(); });
+    edit->setChangeHandler([=]() {
+        // Persist final value when keyboard closes
+        if (_setValue != nullptr) {
+            _setValue(m_value);
+        }
+        if (m_onEdited != nullptr) {
+            m_onEdited(m_value);
+        }
+        update();
+    });
     edit->setEditMode(true);
     edit->m_cursorOverlay = lv_obj_create(lv_obj_get_parent(edit->getLvObj()));
     lv_obj_set_size(edit->m_cursorOverlay, 0, LV_PCT(100));
