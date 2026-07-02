@@ -21,6 +21,10 @@
 #include "etx_lv_theme.h"
 #include "fp16.h"
 
+#ifndef DIGITEDIT_CURSOR_BLINK_TIME
+  #define DIGITEDIT_CURSOR_BLINK_TIME 400
+#endif
+
 // Cursor positions: -1=hundredths, -2=tenths, -3=ones, -4=tens, -5=hundreds, -6=thousands
 // << goes LEFT (more significant): ones→tens→hundreds→thousands (cursorPos--: -3 to -6)
 // >> goes RIGHT (less significant): thousands→ones→tenths→hundredths (cursorPos++: -6 to -1)
@@ -61,6 +65,9 @@ static uint32_t getCursorCharIndex(int cursorPos)
 
     lv_obj_add_flag(lvobj, LV_OBJ_FLAG_ENCODER_ACCEL);
 
+    // Disable LVGL's click-to-reposition cursor — cursor position is managed exclusively by << / >> buttons
+    lv_textarea_set_cursor_click_pos(lvobj, false);
+
     setFocusHandler([=](bool focus) {
       if (!focus && editMode) {
         // Notify edited handler (like NumberEdit::onEdited)
@@ -74,9 +81,6 @@ static uint32_t getCursorCharIndex(int cursorPos)
         // Clear static NumberKeyboard fp16 pointer to prevent dangling reference
         NumberKeyboard::setFp16Field(nullptr);
         setEditMode(false);
-        hide();
-        lv_obj_clear_state(parent->getLvObj(), LV_STATE_FOCUSED | LV_STATE_EDITED);
-        lv_obj_clear_state(lvobj, LV_STATE_EDITED);
       }
     });
 
@@ -101,61 +105,28 @@ static uint32_t getCursorCharIndex(int cursorPos)
     return ::getCursorCharIndex(m_cursorPos);
   }
 
-  // Position cursor highlight at the target digit character
-  void highlightDigit()
-  {
-    if (lvobj != nullptr && m_cursorOverlay) {
-      lv_textarea_t* ta = (lv_textarea_t*)lvobj;
-      const char* txt = lv_label_get_text(ta->label);
-      uint32_t txtLen = _lv_txt_get_encoded_length(txt);
-      uint32_t charIdx = getCursorCharIndex();
+    // Position LVGL cursor highlight at the right side of the active digit
+    void highlightDigit()
+    {
+      if (lvobj != nullptr) {
+        lv_textarea_t* ta = (lv_textarea_t*)lvobj;
+        const char* txt = lv_label_get_text(ta->label);
+        uint32_t txtLen = _lv_txt_get_encoded_length(txt);
+        uint32_t charIdx = getCursorCharIndex();
 
-      if (charIdx >= txtLen) {
-        charIdx = txtLen - 1;
+        if (charIdx >= txtLen) {
+          charIdx = txtLen - 1;
+        }
+
+        // Apply cursor styling every call (each DigitArea has its own lvobj)
+        lv_obj_set_style_border_width(lvobj, 4, LV_PART_CURSOR);
+        lv_obj_set_style_border_side(lvobj, LV_BORDER_SIDE_RIGHT, LV_PART_CURSOR);
+        lv_obj_set_style_border_color(lvobj, lv_color_hex(0x0000FF), LV_PART_CURSOR);
+        lv_obj_set_style_anim_time(lvobj, DIGITEDIT_CURSOR_BLINK_TIME, LV_PART_CURSOR);
+
+        lv_textarea_set_cursor_pos(lvobj, charIdx);
       }
-
-      lv_point_t letter_pos;
-      lv_label_get_letter_pos(ta->label, charIdx, &letter_pos);
-
-      const lv_font_t* font = lv_obj_get_style_text_font(lvobj, LV_PART_MAIN);
-      uint32_t letter = _lv_txt_encoded_next(&txt[charIdx], nullptr);
-      lv_coord_t char_w = lv_font_get_glyph_width(font, letter ? letter : '0', 0);
-
-      // Get the textarea's absolute position
-      lv_area_t taArea;
-      lv_obj_get_coords(lvobj, &taArea);
-
-      // Get padding offsets of the textarea
-      lv_coord_t pad_left = lv_obj_get_style_pad_left(lvobj, LV_PART_MAIN);
-      lv_coord_t pad_top = lv_obj_get_style_pad_top(lvobj, LV_PART_MAIN);
-
-      // Position overlay relative to parent (DigitEdit)
-      lv_obj_t* parent = (lv_obj_t*)lv_obj_get_parent(lvobj);
-      if (parent) {
-        lv_area_t parentArea;
-        lv_obj_get_coords(parent, &parentArea);
-
-        // Calculate position relative to parent
-        int32_t rel_x = taArea.x1 + pad_left + letter_pos.x - parentArea.x1;
-        int32_t rel_y = taArea.y1 + pad_top - parentArea.y1;
-
-        lv_obj_set_pos(m_cursorOverlay, rel_x, rel_y);
-      } else {
-        lv_obj_set_pos(m_cursorOverlay, taArea.x1 + pad_left + letter_pos.x,
-                       taArea.y1 + pad_top);
-      }
-
-      lv_obj_set_width(m_cursorOverlay, char_w - 2);
-      lv_obj_set_height(m_cursorOverlay, LV_PCT(100));
-
-      // Style: yellow/gold background at 50% opacity
-      lv_obj_set_style_bg_color(m_cursorOverlay, lv_color_hex(0xFFCC00), LV_PART_MAIN);
-      lv_obj_set_style_bg_opa(m_cursorOverlay, 128, LV_PART_MAIN);
-
-      // Ensure overlay is on top
-      lv_obj_move_foreground(m_cursorOverlay);
     }
-  }
 
   void onEvent(event_t event) override
   {
@@ -167,7 +138,13 @@ static uint32_t getCursorCharIndex(int cursorPos)
       switch (event) {
         case EVT_VIRTUAL_KEY_PLUS: {
           value += getCursorStep(m_cursorPos);
-          if (value > m_numEdit->vmax) value = m_numEdit->vmin;
+          if (value > m_numEdit->vmax) {
+            if (!m_numEdit->m_allowSign) {
+              value = m_numEdit->vmax;
+            } else {
+              value = m_numEdit->vmin;
+            }
+          }
           break;
         }
 
@@ -224,16 +201,17 @@ static uint32_t getCursorCharIndex(int cursorPos)
           return;
       }
 
-      m_numEdit->m_value = value;  // Update internal value directly (no FP16 re-encode yet)
+      m_numEdit->m_value = value;  // Update internal value directly
       lv_label_set_text(m_numEdit->label, m_numEdit->getDisplayVal().c_str());
-      update();  // Update textarea display
 
-      // Persist FP16 value to sensor on every change (like NumberEdit does for Ratio)
+      // Persist FP16 value to sensor BEFORE update() so _getValue() returns the current value
       if (m_numEdit && m_numEdit->_setValue) {
         m_numEdit->_setValue(value);
       }
       if (m_numEdit && m_numEdit->m_onFp16ValueChanged)
         m_numEdit->m_onFp16ValueChanged();
+
+      update();  // Update textarea display (reads _getValue() which is now current)
     }
 
 
@@ -244,35 +222,50 @@ static uint32_t getCursorCharIndex(int cursorPos)
   {
     lv_indev_type_t indev_type = lv_indev_get_type(lv_indev_get_act());
     if (indev_type == LV_INDEV_TYPE_POINTER) {
+      if (!editMode) {
+        m_cursorPos = -3;  // Reset cursor to ones only on initial entry
+      }
       setEditMode(true);
       lv_obj_add_state(lvobj, LV_STATE_EDITED);
+      highlightDigit();  // Force cursor to managed position (blocks LVGL click-to-reposition)
     } else {
       FormField::onClicked();
       if (!editMode) changeEnd();
     }
   }
 
-  void openKeyboard() { NumberKeyboard::open(this); }
-  void directEdit() { FormField::onClicked(); }
-
-  void update()
+  void setEditMode(bool newEditMode) override
   {
-    if (lvobj != nullptr) {
-      int value = m_numEdit->_getValue();
-      if (value != m_lastValue) {
-        lv_textarea_set_text(lvobj, m_numEdit->getDisplayVal().c_str());
-        m_lastValue = value;
-      }
-      highlightDigit();
+    FormField::setEditMode(newEditMode);
+    // Don't hide here — change handler hides AFTER lv_group_focus_obj.
+    // Hiding before focus changes container layout, causing scroll-to-show
+    // to use wrong geometry (root cause of scroll on click-away).
+    // NumberEdit's NumberArea stays visible until change handler hides it.
+    if (!newEditMode && lvobj) {
+      lv_obj_clear_state(lvobj, LV_STATE_EDITED);
     }
   }
 
- protected:
-  DigitEdit* m_numEdit = nullptr;
-  lv_obj_t* m_cursorOverlay = nullptr;
-  bool m_lastValueSet = false;
-  int m_cursorPos = -3;  // cursor position: -1=hundredths, -2=tenths, -3=ones(start), -4=tens, -5=hundreds, -6=thousands
-  int m_lastValue;       // track last displayed value
+  void openKeyboard() { NumberKeyboard::open(this); }
+  void directEdit() { FormField::onClicked(); }
+
+    void update()
+    {
+      if (lvobj != nullptr) {
+        int value = m_numEdit->m_value;
+        if (value != m_lastValue) {
+          lv_textarea_set_text(lvobj, m_numEdit->getDisplayVal().c_str());
+          m_lastValue = value;
+        }
+        highlightDigit();
+      }
+    }
+
+  protected:
+   DigitEdit* m_numEdit = nullptr;
+   bool m_lastValueSet = false;
+   int m_cursorPos = -3;  // cursor position: -1=hundredths, -2=tenths, -3=ones(start), -4=tens, -5=hundreds, -6=thousands
+   int m_lastValue;       // track last displayed value
 
   void onCancel() override
   {
@@ -336,7 +329,9 @@ DigitEdit::DigitEdit(Window* parent, const rect_t& rect, int vmin, int vmax,
 void DigitEdit::openEdit()
 {
   if (edit == nullptr) {
-    edit = new DigitArea(this, rect);
+    edit = new DigitArea(this,
+        {-(PAD_MEDIUM + 2), -(PAD_BORDER * 2),
+         lv_obj_get_width(lvobj), lv_obj_get_height(lvobj)});
 
     edit->setChangeHandler([=]() {
         // Persist final value when keyboard closes
@@ -346,15 +341,18 @@ void DigitEdit::openEdit()
         if (m_onEdited != nullptr) {
             m_onEdited(m_value);
         }
+        // Update m_value from quantized FP16 so display shows actual persisted value
+        m_value = _getValue();
         update();
+        // Restore focus to parent, then hide DigitArea (must hide AFTER focus
+        // so container layout is unchanged — prevents scroll from SCROLL_ON_FOCUS)
+        lv_group_focus_obj(lvobj);
+        edit->hide();
     });
-    edit->setEditMode(true);
-    edit->m_cursorOverlay = lv_obj_create(lv_obj_get_parent(edit->getLvObj()));
-    lv_obj_set_size(edit->m_cursorOverlay, 0, LV_PCT(100));
-    lv_obj_clear_flag(edit->m_cursorOverlay, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_add_flag(edit->m_cursorOverlay, LV_OBJ_FLAG_IGNORE_LAYOUT);
-    lv_obj_move_foreground(edit->m_cursorOverlay);
-   }
+  }
+  m_container = edit->getFullScreenWindow();
+  edit->setEditMode(true);
+  edit->m_cursorPos = -3;  // Reset cursor to ones on every open
 
   // Initialize m_value from FP16 source (only done once at open)
   if (!edit->m_lastValueSet) {
@@ -364,7 +362,12 @@ void DigitEdit::openEdit()
   edit->update();
   edit->show();
 
-   lv_group_focus_obj(edit->getLvObj());
+  // Enable editing on the group BEFORE focus so LV_EVENT_FOCUSED handler
+  // sees editing=true and sets LV_STATE_EDITED (instead of clearing it)
+  lv_group_set_editing(lv_group_get_default(), true);
+  lv_group_focus_obj(edit->getLvObj());
+
+
 
 #if defined(HARDWARE_KEYS)
     lv_indev_type_t indev_type = lv_indev_get_type(lv_indev_get_act());

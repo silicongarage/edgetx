@@ -21,6 +21,9 @@
 
 static Fp16EditCallback* _fp16Edit = nullptr;
 
+// Track last processed button to suppress LVGL auto-repeat while button is held
+static uint16_t _fp16LastBtn = LV_BTNMATRIX_BTN_NONE;
+
 void NumberKeyboard::setFp16Field(Fp16EditCallback* edit)
 {
   _fp16Edit = edit;
@@ -52,11 +55,25 @@ static void on_key(lv_event_t* e)
   NumberKeyboard* edit = (NumberKeyboard*)lv_event_get_user_data(e);
   if (!obj || !edit) return;
 
-  uint16_t btn_id = lv_btnmatrix_get_selected_btn(obj);
-  if (btn_id == LV_BTNMATRIX_BTN_NONE) return;
+  lv_event_code_t code = lv_event_get_code(e);
 
-  const char* txt =
-      lv_btnmatrix_get_btn_text(obj, lv_btnmatrix_get_selected_btn(obj));
+  // Reset tracking on release so next press is allowed
+  if (code == LV_EVENT_RELEASED || code == LV_EVENT_CANCEL) {
+    _fp16LastBtn = LV_BTNMATRIX_BTN_NONE;
+    return;
+  }
+
+  uint16_t btn_id = lv_btnmatrix_get_selected_btn(obj);
+  if (btn_id == LV_BTNMATRIX_BTN_NONE) {
+    _fp16LastBtn = LV_BTNMATRIX_BTN_NONE;
+    return;
+  }
+
+  // Suppress auto-repeat: only process first event per button press
+  if (btn_id == _fp16LastBtn) return;
+  _fp16LastBtn = btn_id;
+
+  const char* txt = lv_btnmatrix_get_btn_text(obj, btn_id);
   if (txt == NULL) return;
 
   edit->handleEvent(txt);
@@ -183,6 +200,13 @@ void NumberKeyboard::open(FormField* field)
   lv_obj_clear_flag(_instance->lvobj, LV_OBJ_FLAG_HIDDEN);
   lv_obj_clear_flag(_instance->keyboard, LV_OBJ_FLAG_HIDDEN);
 
+  // If switching between FP16 fields, clean up the old field first
+  // hide(false) operates on Keyboard::field (the old field), persists value,
+  // fires callbacks, clears states, then setField() re-attaches for the new field
+  if (_fp16Edit) {
+    Keyboard::hide(false);
+  }
+
   _instance->setField(field);
   clearFp16Field();
 
@@ -191,4 +215,6 @@ void NumberKeyboard::open(FormField* field)
 
   lv_obj_remove_event_cb(kb, on_key);
   lv_obj_add_event_cb(kb, on_key, LV_EVENT_VALUE_CHANGED, _instance);
+  lv_obj_add_event_cb(kb, on_key, LV_EVENT_RELEASED, _instance);
+  lv_obj_add_event_cb(kb, on_key, LV_EVENT_CANCEL, _instance);
 }

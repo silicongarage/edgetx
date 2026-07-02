@@ -71,9 +71,10 @@ class DigitEdit : public TextButton
    OnFp16ValueChanged m_onFp16ValueChanged;
    int m_value = 0;
    int vdefault = 0;
-  int vmin;
-  int vmax;
-  bool m_allowSign = false;
+   int vmin;
+   int vmax;
+   bool m_allowSign = false;
+   Window* m_container = nullptr;
 
   std::string getDisplayVal();
   void openEdit();
