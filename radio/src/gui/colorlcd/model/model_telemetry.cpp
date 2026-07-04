@@ -549,9 +549,14 @@ class SensorEditWindow : public SubPage
         }
       } else if (sensor->unit == UNIT_RPMS) {
         paramLines[P_MULT]->show();
-      } else if (!sensor->useFp16) {
+       } else if (!sensor->useFp16) {
         // Show legacy offset only when NOT in FP16 mode
         paramLines[P_OFFSET]->show();
+        // Refresh offset format to match current precision
+        NumberEdit* offsetEdit = static_cast<NumberEdit*>(paramLines[P_OFFSET]);
+        LcdFlags newFlags = (sensor->prec > 0) ? (sensor->prec == 2 ? PREC2 : PREC1) : 0;
+        offsetEdit->setTextFlag(newFlags);
+        offsetEdit->update();
       } else {
         // FP16 mode - offset handled by P_FP16OFFSET above
       }
