@@ -717,6 +717,15 @@ int32_t convertTelemetryValue(int32_t value, uint8_t unit, uint8_t prec, uint8_t
 
 int32_t TelemetrySensor::getValue(int32_t value, uint8_t unit, uint8_t prec) const
 {
+  // Convert from incoming precision to sensor's precision BEFORE scaling.
+  // Incoming prec only interprets the raw integer; output precision is this->prec.
+  if (prec != this->prec) {
+    if (prec < this->prec)
+      value *= power10[this->prec - prec];
+    else
+      value /= power10[prec - this->prec];
+  }
+
   if (type == TELEM_TYPE_CUSTOM) {
     if (useFp16 && fp16.scale) {
       // FP16 method: round scale/offset to 2 decimals (matching green box display),
@@ -726,7 +735,7 @@ int32_t TelemetrySensor::getValue(int32_t value, uint8_t unit, uint8_t prec) con
       value = roundFloatToInt32(value * scale + offset);
     } else if (custom.ratio) {
       // Legacy method: result = (ratio * raw / 255) + offset
-      value = (custom.ratio * value + 122) / 255;  //  122/255 (0.48) is to aproximate up (ceiling) 
+      value = (custom.ratio * value + 122) / 255;  //  122/255 (0.48) is to aproximate up (ceiling)
       value += custom.offset;
     } else {
       // No scaling, just apply offset
@@ -738,9 +747,9 @@ int32_t TelemetrySensor::getValue(int32_t value, uint8_t unit, uint8_t prec) con
     }
   }
 
-  // Does it needs any conversion ? 
-  if ((unit != this->unit) || (prec != this->prec)) {
-    value = convertTelemetryValue(value, unit, prec, this->unit, this->prec);
+  // Unit conversion only (precision already converted above)
+  if (unit != this->unit) {
+    value = convertTelemetryValue(value, unit, this->prec, this->unit, this->prec);
   }
 
   return value;
