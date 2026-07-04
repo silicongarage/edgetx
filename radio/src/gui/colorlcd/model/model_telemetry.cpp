@@ -405,6 +405,7 @@ class SensorEditWindow : public SubPage
   DigitEdit* scaleDigitEdit = nullptr;
   DigitEdit* offsetDigitEdit = nullptr;
   NumberEdit* ratioNumEdit = nullptr;
+  NumberEdit* offsetNumEdit = nullptr;
   StaticText* pctLabel = nullptr;
   StaticText* scaleFp16Label = nullptr;
   StaticText* offsetFp16Label = nullptr;
@@ -549,9 +550,15 @@ class SensorEditWindow : public SubPage
         }
       } else if (sensor->unit == UNIT_RPMS) {
         paramLines[P_MULT]->show();
-      } else if (!sensor->useFp16) {
+       } else if (!sensor->useFp16) {
         // Show legacy offset only when NOT in FP16 mode
         paramLines[P_OFFSET]->show();
+        // Refresh offset format to match current precision
+        if (offsetNumEdit) {
+          LcdFlags newFlags = (sensor->prec > 0) ? (sensor->prec == 2 ? PREC2 : PREC1) : 0;
+          offsetNumEdit->setTextFlag(newFlags);
+          offsetNumEdit->update();
+        }
       } else {
         // FP16 mode - offset handled by P_FP16OFFSET above
       }
@@ -827,10 +834,11 @@ class SensorEditWindow : public SubPage
         });
 
     paramLines[P_OFFSET] = setupLine(STR_OFFSET, [=](Window* parent, coord_t x, coord_t y) {
-          new NumberEdit(
+          NumberEdit* num = new NumberEdit(
               parent, {x, y, NUM_EDIT_W, 0}, -MIXSRC_MAX_VALUE, MIXSRC_MAX_VALUE,
               GET_SET_DEFAULT(sensor->custom.offset),
               (sensor->prec > 0) ? (sensor->prec == 2 ? PREC2 : PREC1) : 0);
+          offsetNumEdit = num;
         });
 
     paramLines[P_CALC2] = setupLine((s + std::to_string(3)).c_str(), [=](Window* parent, coord_t x, coord_t y) {
