@@ -732,14 +732,21 @@ int32_t TelemetrySensor::getValue(int32_t value, uint8_t unit, uint8_t prec) con
       // then round final result to nearest int for "get what you see" consistency
       float scale = round2(fp16_to_float(fp16.scale));
       float offset = round2(fp16_to_float(fp16.offset));
-      value = roundFloatToInt32(value * scale + offset);
+      int32_t offsetRaw = (int32_t)(offset * power10[this->prec] + (offset >= 0 ? 0.5f : -0.5f));
+      value = roundFloatToInt32(value * scale) + offsetRaw;
     } else if (custom.ratio) {
       // Legacy method: result = (ratio * raw / 255) + offset
       value = (custom.ratio * value + 122) / 255;  //  122/255 (0.48) is to aproximate up (ceiling)
-      value += custom.offset;
+      int32_t offsetAdj = custom.offset;
+      if (this->prec < 2) offsetAdj /= power10[2 - this->prec];
+      else if (this->prec > 2) offsetAdj *= power10[this->prec - 2];
+      value += offsetAdj;
     } else {
       // No scaling, just apply offset
-      value += custom.offset;
+      int32_t offsetAdj = custom.offset;
+      if (this->prec < 2) offsetAdj /= power10[2 - this->prec];
+      else if (this->prec > 2) offsetAdj *= power10[this->prec - 2];
+      value += offsetAdj;
     }
 
     if (value < 0 && onlyPositive) {
