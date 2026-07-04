@@ -676,19 +676,20 @@ class SensorEditWindow : public SubPage
                                 if (newValue) {
                                   sensor->fp16.scale = float_to_fp16(1.0f);
                                   sensor->fp16.offset = 0;
-                                } else {
-                                  sensor->custom.ratio = 1;
-                                  sensor->custom.offset = 0;
-                                }
-                                SET_DIRTY();
-                                telemetryItems[index].clear();
-                                updateSensorParameters();
-                                if (scaleDigitEdit) scaleDigitEdit->cancelEdit();
-                                if (offsetDigitEdit) offsetDigitEdit->cancelEdit();
-                                if (scaleDigitEdit) scaleDigitEdit->update();
-                                if (offsetDigitEdit) offsetDigitEdit->update();
-                                 if (pctLabel)
-                                   syncRatioDisplay(sensor);
+                                 } else {
+                                    sensor->custom.ratio = 0;
+                                   sensor->custom.offset = 0;
+                                 }
+                                 SET_DIRTY();
+                                 telemetryItems[index].clear();
+                                 updateSensorParameters();
+                                 if (scaleDigitEdit) scaleDigitEdit->cancelEdit();
+                                 if (offsetDigitEdit) offsetDigitEdit->cancelEdit();
+                                 if (scaleDigitEdit) scaleDigitEdit->update();
+                                 if (offsetDigitEdit) offsetDigitEdit->update();
+                                 if (ratioNumEdit) ratioNumEdit->update();
+                                  if (pctLabel)
+                                    syncRatioDisplay(sensor);
                                   updateFp16Label(scaleFp16Label, scaleDigitEdit);
                                   updateFp16Label(offsetFp16Label, offsetDigitEdit);
                                  lv_group_focus_obj(body->getLvObj());
@@ -700,11 +701,12 @@ class SensorEditWindow : public SubPage
               parent, {x, y, EdgeTxStyles::EDIT_FLD_WIDTH, 0},
               FP16_SCALE_MIN, FP16_SCALE_MAX,
               [=]() -> int { return (int)(fp16_to_float(sensor->fp16.scale) * FP16_INTERNAL_MULTIPLIER + 0.5f); },
-               [=](int value) {
-                 sensor->fp16.scale = float_to_fp16((float)value / FP16_INTERNAL_MULTIPLIER);
-                 sensor->useFp16 = (sensor->fp16.scale != 0);
-                 SET_DIRTY();
-               },
+                 [=](int value) {
+                   uint16_t newScale = float_to_fp16((float)value / FP16_INTERNAL_MULTIPLIER);
+                   sensor->fp16.scale = newScale;
+                   sensor->useFp16 = (newScale != 0);
+                   SET_DIRTY();
+                 },
                RIGHT);
           scaleDigitEdit->setDefault(FP16_INTERNAL_MULTIPLIER); // DEF = 1.00
           scaleDigitEdit->setAllowSign(false); // Scale is always positive
@@ -724,10 +726,10 @@ class SensorEditWindow : public SubPage
               parent, {x, y, EdgeTxStyles::EDIT_FLD_WIDTH, 0},
               FP16_OFFSET_MIN, FP16_OFFSET_MAX,
               [=]() -> int { float v = fp16_to_float(sensor->fp16.offset) * FP16_INTERNAL_MULTIPLIER; return (int)(v + (v > 0 ? 0.5f : -0.5f)); },
-               [=](int value) {
-                 sensor->fp16.offset = float_to_fp16((float)value / FP16_INTERNAL_MULTIPLIER);
-                 SET_DIRTY();
-               },
+                 [=](int value) {
+                   sensor->fp16.offset = float_to_fp16((float)value / FP16_INTERNAL_MULTIPLIER);
+                   SET_DIRTY();
+                 },
               RIGHT);
             offsetDigitEdit->setDefault(0); // DEF = 0.00
           offsetDigitEdit->setAllowSign(true); // Offset can be negative

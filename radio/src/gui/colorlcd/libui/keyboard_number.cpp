@@ -34,6 +34,20 @@ void NumberKeyboard::clearFp16Field()
   _fp16Edit = nullptr;
 }
 
+bool dispatchFp16HardwareEvent(event_t evt)
+{
+  if (!_fp16Edit) return false;
+
+  if (evt == EVT_KEY_BREAK(KEY_PAGEUP)) {
+    _fp16Edit->decLarge();
+    return true;
+  } else if (evt == EVT_KEY_BREAK(KEY_PAGEDN)) {
+    _fp16Edit->incLarge();
+    return true;
+  }
+  return false;
+}
+
 #include "numberedit.h"
 
 constexpr coord_t KEYBOARD_HEIGHT = 90;
@@ -69,9 +83,9 @@ static void on_key(lv_event_t* e)
     return;
   }
 
-  // Suppress auto-repeat: only process first event per button press
-  if (btn_id == _fp16LastBtn) return;
-  _fp16LastBtn = btn_id;
+  // Suppress auto-repeat only during FP16 editing (Ratio mode retains existing auto-repeat)
+  if (_fp16Edit && btn_id == _fp16LastBtn) return;
+  if (_fp16Edit) _fp16LastBtn = btn_id;
 
   const char* txt = lv_btnmatrix_get_btn_text(obj, btn_id);
   if (txt == NULL) return;

@@ -21,6 +21,10 @@
 #include "keyboard_base.h"
 class Fp16EditCallback;
 
+// Dispatch hardware PAGEUP/PAGEDN events to FP16 edit field when active
+// Returns true if the event was handled by FP16 editing
+bool dispatchFp16HardwareEvent(event_t evt);
+
 class NumberKeyboard : public Keyboard
 {
  public:

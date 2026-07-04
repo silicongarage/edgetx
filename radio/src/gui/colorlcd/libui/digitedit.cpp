@@ -68,7 +68,7 @@ static uint32_t getCursorCharIndex(int cursorPos)
     // Disable LVGL's click-to-reposition cursor — cursor position is managed exclusively by << / >> buttons
     lv_textarea_set_cursor_click_pos(lvobj, false);
 
-    setFocusHandler([=](bool focus) {
+     setFocusHandler([=](bool focus) {
       if (!focus && editMode) {
         // Notify edited handler (like NumberEdit::onEdited)
         if (m_numEdit && m_numEdit->m_onEdited) {
@@ -80,7 +80,9 @@ static uint32_t getCursorCharIndex(int cursorPos)
         }
         // Clear static NumberKeyboard fp16 pointer to prevent dangling reference
         NumberKeyboard::setFp16Field(nullptr);
-        setEditMode(false);
+        // Defer setEditMode(false) to next LVGL tick so rapid toggle to
+        // another field can establish its edit state first (fixes white-bg race)
+        lv_async_call([](void* usr) { ((DigitArea*)usr)->setEditMode(false); }, this);
       }
     });
 
@@ -218,21 +220,27 @@ static uint32_t getCursorCharIndex(int cursorPos)
     FormField::onEvent(event);
   }
 
-  void onClicked() override
-  {
-    lv_indev_type_t indev_type = lv_indev_get_type(lv_indev_get_act());
-    if (indev_type == LV_INDEV_TYPE_POINTER) {
-      if (!editMode) {
-        m_cursorPos = -3;  // Reset cursor to ones only on initial entry
-      }
-      setEditMode(true);
-      lv_obj_add_state(lvobj, LV_STATE_EDITED);
-      highlightDigit();  // Force cursor to managed position (blocks LVGL click-to-reposition)
-    } else {
-      FormField::onClicked();
-      if (!editMode) changeEnd();
-    }
-  }
+   void onClicked() override
+   {
+     lv_indev_type_t indev_type = lv_indev_get_type(lv_indev_get_act());
+     if (indev_type == LV_INDEV_TYPE_POINTER) {
+       if (!editMode) {
+         m_cursorPos = -3;  // Reset cursor to ones only on initial entry
+       }
+       setEditMode(true);
+       lv_obj_add_state(lvobj, LV_STATE_EDITED);
+       highlightDigit();  // Force cursor to managed position (blocks LVGL click-to-reposition)
+     } else {
+       if (!editMode) {
+         m_cursorPos = -3;  // Reset cursor to ones on hardware entry
+         setEditMode(true);
+         lv_obj_add_state(lvobj, LV_STATE_EDITED);
+         highlightDigit();
+       } else {
+         changeEnd();
+       }
+     }
+   }
 
   void setEditMode(bool newEditMode) override
   {
@@ -247,7 +255,12 @@ static uint32_t getCursorCharIndex(int cursorPos)
   }
 
   void openKeyboard() { NumberKeyboard::open(this); }
-  void directEdit() { FormField::onClicked(); }
+   void directEdit() {
+     m_cursorPos = -3;
+     setEditMode(true);
+     lv_obj_add_state(lvobj, LV_STATE_EDITED);
+     highlightDigit();
+   }
 
     void update()
     {
@@ -262,10 +275,10 @@ static uint32_t getCursorCharIndex(int cursorPos)
     }
 
   protected:
-   DigitEdit* m_numEdit = nullptr;
-   bool m_lastValueSet = false;
-   int m_cursorPos = -3;  // cursor position: -1=hundredths, -2=tenths, -3=ones(start), -4=tens, -5=hundreds, -6=thousands
-   int m_lastValue;       // track last displayed value
+    DigitEdit* m_numEdit = nullptr;
+    bool m_lastValueSet = false;
+    int m_lastValue;       // track last displayed value
+    int m_cursorPos = -3;  // cursor position: -1=hundredths, -2=tenths, -3=ones(start), -4=tens, -5=hundreds, -6=thousands
 
   void onCancel() override
   {
@@ -280,10 +293,10 @@ static uint32_t getCursorCharIndex(int cursorPos)
     uint32_t key = lv_event_get_key(e);
     switch (key) {
       case LV_KEY_LEFT:
-        edit->onEvent(EVT_VIRTUAL_KEY_BACKWARD);
+        edit->onEvent(EVT_VIRTUAL_KEY_MINUS);
         break;
       case LV_KEY_RIGHT:
-        edit->onEvent(EVT_VIRTUAL_KEY_FORWARD);
+        edit->onEvent(EVT_VIRTUAL_KEY_PLUS);
         break;
     }
   }
@@ -333,7 +346,7 @@ void DigitEdit::openEdit()
         {-(PAD_MEDIUM + 2), -(PAD_BORDER * 2),
          lv_obj_get_width(lvobj), lv_obj_get_height(lvobj)});
 
-    edit->setChangeHandler([=]() {
+     edit->setChangeHandler([=]() {
         // Persist final value when keyboard closes
         if (_setValue != nullptr) {
             _setValue(m_value);
@@ -347,7 +360,9 @@ void DigitEdit::openEdit()
         // Restore focus to parent, then hide DigitArea (must hide AFTER focus
         // so container layout is unchanged — prevents scroll from SCROLL_ON_FOCUS)
         lv_group_focus_obj(lvobj);
-        edit->hide();
+        // Defer hide to next LVGL tick so rapid toggle to another field
+        // can open its edit before this one is hidden (fixes white-bg race)
+        lv_async_call([](void* usr) { ((DigitArea*)usr)->hide(); }, edit);
     });
   }
   m_container = edit->getFullScreenWindow();

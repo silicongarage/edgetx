@@ -28,6 +28,7 @@
 
 #include "view_main.h"
 #include "keyboard_base.h"
+#include "keyboard_number.h"
 
 LvglWrapper* LvglWrapper::_instance = nullptr;
 
@@ -139,6 +140,12 @@ static void keyboardDriverRead(lv_indev_drv_t *drv, lv_indev_data_t *data)
        evt == EVT_KEY_FIRST(KEY_SYS)) {
       // generate acoustic/haptic feedback if radio settings allow
       audioKeyPress();
+    }
+
+    // Route PAGEUP/PAGEDN to FP16 DigitEdit when active (increment/decrement)
+    if (dispatchFp16HardwareEvent(evt)) {
+      backup_kb_data(data);
+      return;
     }
 
     // no focused item ?
