@@ -17,7 +17,7 @@
  */
 
 #include "digitedit.h"
-#include "keyboard_number.h"
+#include "keyboard_fp16.h"
 #include "etx_lv_theme.h"
 #include "fp16.h"
 
@@ -79,7 +79,7 @@ static uint32_t getCursorCharIndex(int cursorPos)
           m_numEdit->m_onFp16ValueChanged();
         }
         // Clear static NumberKeyboard fp16 pointer to prevent dangling reference
-        NumberKeyboard::setFp16Field(nullptr);
+        Fp16Keyboard::setFp16Field(nullptr);
         // Defer setEditMode(false) to next LVGL tick so rapid toggle to
         // another field can establish its edit state first (fixes white-bg race)
         lv_async_call([](void* usr) { ((DigitArea*)usr)->setEditMode(false); }, this);
@@ -275,7 +275,7 @@ static uint32_t getCursorCharIndex(int cursorPos)
     }
   }
 
-  void openKeyboard() { NumberKeyboard::open(this); }
+  void openKeyboard() { Fp16Keyboard::open(this); }
    void directEdit() {
      m_cursorPos = -3;
      setEditMode(true);
@@ -423,7 +423,7 @@ void DigitEdit::openEdit()
 #endif
 
   // Set FP16 field AFTER openKeyboard() so open()'s clear doesn't undo it
-  NumberKeyboard::setFp16Field(edit);
+  Fp16Keyboard::setFp16Field(edit);
   lv_obj_add_state(lvobj, LV_STATE_FOCUSED);
 }
 

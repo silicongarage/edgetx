@@ -668,7 +668,8 @@ static void textarea_constructor(const lv_obj_class_t* class_p, lv_obj_t* obj)
   etx_txt_color(obj, COLOR_THEME_PRIMARY2_INDEX,
                 LV_PART_MAIN | LV_STATE_EDITED);
 
-
+  etx_obj_add_style(obj, styles->bg_opacity_50,
+                    LV_PART_CURSOR | LV_STATE_EDITED);
 
   lv_obj_set_scrollbar_mode(obj, LV_SCROLLBAR_MODE_OFF);
   lv_textarea_set_password_mode(obj, false);
