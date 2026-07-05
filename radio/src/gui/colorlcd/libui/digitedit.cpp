@@ -108,13 +108,25 @@ static uint32_t getCursorCharIndex(int cursorPos)
   }
 
     // Position LVGL cursor highlight at the right side of the active digit
-    void highlightDigit()
-    {
-      if (lvobj != nullptr) {
-        lv_textarea_t* ta = (lv_textarea_t*)lvobj;
+     void highlightDigit()
+     {
+       if (lvobj != nullptr) {
+         // Skip when hidden — LVGL cursor geometry is unreliable on invisible objects
+         // and corrupts internal state that persists after show()
+         if (lv_obj_has_flag(lvobj, LV_OBJ_FLAG_HIDDEN))
+           return;
+
+         // Skip when not the focused object — another field owns the cursor
+         if (lv_group_get_focused(lv_group_get_default()) != lvobj)
+           return;
+
+         lv_textarea_t* ta = (lv_textarea_t*)lvobj;
         const char* txt = lv_label_get_text(ta->label);
         uint32_t txtLen = _lv_txt_get_encoded_length(txt);
         uint32_t charIdx = getCursorCharIndex();
+
+        if (txtLen == 0)
+          return;
 
         if (charIdx >= txtLen) {
           charIdx = txtLen - 1;
@@ -125,6 +137,11 @@ static uint32_t getCursorCharIndex(int cursorPos)
         lv_obj_set_style_border_side(lvobj, LV_BORDER_SIDE_RIGHT, LV_PART_CURSOR);
         lv_obj_set_style_border_color(lvobj, lv_color_hex(0x0000FF), LV_PART_CURSOR);
         lv_obj_set_style_anim_time(lvobj, DIGITEDIT_CURSOR_BLINK_TIME, LV_PART_CURSOR);
+
+        // Resync textarea buffer — navigation (<< >>) skips the label text update
+        // that + - applies via lv_label_set_text(). Without this resync, LVGL's
+        // internal char-position cache is stale and cursor lands at wrong offset.
+        lv_textarea_set_text(lvobj, m_numEdit->getDisplayVal().c_str());
 
         lv_textarea_set_cursor_pos(lvobj, charIdx);
       }
@@ -382,7 +399,8 @@ void DigitEdit::openEdit()
   lv_group_set_editing(lv_group_get_default(), true);
   lv_group_focus_obj(edit->getLvObj());
 
-
+  // Re-position cursor after focus — LVGL may have moved it during focus handling
+  edit->highlightDigit();
 
 #if defined(HARDWARE_KEYS)
     lv_indev_type_t indev_type = lv_indev_get_type(lv_indev_get_act());
