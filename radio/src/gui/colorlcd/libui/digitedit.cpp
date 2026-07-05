@@ -133,6 +133,7 @@ static uint32_t getCursorCharIndex(int cursorPos)
         }
 
         // Apply cursor styling every call (each DigitArea has its own lvobj)
+        lv_obj_set_style_bg_opa(lvobj, LV_OPA_TRANSP, LV_PART_CURSOR);
         lv_obj_set_style_border_width(lvobj, 4, LV_PART_CURSOR);
         lv_obj_set_style_border_side(lvobj, LV_BORDER_SIDE_RIGHT, LV_PART_CURSOR);
         lv_obj_set_style_border_color(lvobj, lv_color_hex(0x0000FF), LV_PART_CURSOR);

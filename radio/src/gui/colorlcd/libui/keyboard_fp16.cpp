@@ -20,6 +20,7 @@
 #include "form.h"
 #include "mainwindow.h"
 #include "etx_lv_theme.h"
+#include "keys.h"
 
 static Fp16EditCallback* _fp16Edit = nullptr;
 
@@ -116,41 +117,49 @@ void Fp16Keyboard::handleEvent(const char* btn)
 void Fp16Keyboard::decLarge()
 {
   if (_fp16Edit) _fp16Edit->decLarge();
+  else field->onEvent(EVT_VIRTUAL_KEY_BACKWARD);
 }
 
 void Fp16Keyboard::decSmall()
 {
   if (_fp16Edit) _fp16Edit->decSmall();
+  else field->onEvent(EVT_VIRTUAL_KEY_MINUS);
 }
 
 void Fp16Keyboard::incSmall()
 {
   if (_fp16Edit) _fp16Edit->incSmall();
+  else field->onEvent(EVT_VIRTUAL_KEY_PLUS);
 }
 
 void Fp16Keyboard::incLarge()
 {
   if (_fp16Edit) _fp16Edit->incLarge();
+  else field->onEvent(EVT_VIRTUAL_KEY_FORWARD);
 }
 
 void Fp16Keyboard::setMIN()
 {
   if (_fp16Edit) _fp16Edit->setMIN();
+  else field->onEvent(EVT_VIRTUAL_KEY_MIN);
 }
 
 void Fp16Keyboard::setMAX()
 {
   if (_fp16Edit) _fp16Edit->setMAX();
+  else field->onEvent(EVT_VIRTUAL_KEY_MAX);
 }
 
 void Fp16Keyboard::setDEF()
 {
   if (_fp16Edit) _fp16Edit->setDEF();
+  else field->onEvent(EVT_VIRTUAL_KEY_DEFAULT);
 }
 
 void Fp16Keyboard::changeSign()
 {
   if (_fp16Edit) _fp16Edit->changeSign();
+  else field->onEvent(EVT_VIRTUAL_KEY_SIGN);
 }
 
 #if defined(HARDWARE_KEYS)
