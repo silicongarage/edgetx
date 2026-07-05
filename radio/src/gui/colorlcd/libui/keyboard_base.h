@@ -47,5 +47,5 @@ class Keyboard : public NavWindow
 
   void setField(FormField* newField);
   bool attachKeyboard();
-  void deleteLater() override;
+  void deleteLater(bool detach = true, bool trash = true) override;
 };

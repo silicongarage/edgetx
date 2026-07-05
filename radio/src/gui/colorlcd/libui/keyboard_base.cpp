@@ -24,6 +24,8 @@
 #include "debug.h"
 #include "keys.h"
 
+extern void _assign_lv_group(lv_group_t* g);
+
 static void keyboard_constructor(const lv_obj_class_t* class_p, lv_obj_t* obj)
 {
   etx_solid_bg(obj, COLOR_THEME_SECONDARY3_INDEX);
@@ -79,7 +81,7 @@ Keyboard::Keyboard(coord_t height) :
 #if defined(USE_HATS_AS_KEYS)
   hasTwoPageKeys = true;
 #else
-  hasTwoPageKeys = keyIsSupported(KEY_PAGEUP);
+  hasTwoPageKeys = keysGetSupported() & (1 << KEY_PAGEUP);
 #endif
 
   lv_obj_set_parent(lvobj, lv_layer_top());  // the keyboard is always on top
@@ -108,11 +110,11 @@ Keyboard::~Keyboard()
   if (group) lv_group_del(group);
 }
 
-void Keyboard::deleteLater()
+void Keyboard::deleteLater(bool detach, bool trash)
 {
   if (!_deleted)
     hide(false);
-  NavWindow::deleteLater();
+  NavWindow::deleteLater(detach, trash);
 }
 
 void Keyboard::clearField(bool wasCancelled)
@@ -143,7 +145,7 @@ void Keyboard::clearField(bool wasCancelled)
     field = nullptr;
 
     if (fieldGroup) {
-      assignLvGroup(fieldGroup, false);
+      _assign_lv_group(fieldGroup);
       lv_group_set_editing(fieldGroup, false);
       fieldGroup = nullptr;
     }
@@ -184,7 +186,7 @@ void Keyboard::setField(FormField* newField)
       lv_obj_get_coords(obj, &coords);
 
       // place keyboard bellow the field with some margin
-      setTop(max(coords.y2 + 21, LCD_H - height()));
+      setTop(max((coord_t)coords.y2 + 21, LCD_H - height()));
 
       // save scroll position
       scroll_pos = lv_obj_get_scroll_y(fieldContainer->getLvObj());
@@ -194,7 +196,7 @@ void Keyboard::setField(FormField* newField)
 
       lv_keyboard_set_textarea(keyboard, obj);
       lv_obj_add_event_cb(obj, field_focus_leave, LV_EVENT_DEFOCUSED, nullptr);
-      assignLvGroup(group, false);
+      _assign_lv_group(group);
 
       field = newField;
       fieldGroup = (lv_group_t*)lv_obj_get_group(obj);
