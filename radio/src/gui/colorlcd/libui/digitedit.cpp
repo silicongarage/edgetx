@@ -378,10 +378,13 @@ void DigitEdit::openEdit()
         // Update m_value from quantized FP16 so display shows actual persisted value
         m_value = _getValue();
         update();
-        // Restore focus to parent only if DigitArea still has focus
-        // (blocks dual-focus outline when switching fields directly)
+        // If DigitArea still has focus (normal close), restore focus to parent DigitEdit
+        // If DigitArea lost focus (field transition), clear stale LV_STATE_FOCUSED to
+        // prevent dual focus outlines on both old and new fields
         if (edit->hasFocus())
           lv_group_focus_obj(lvobj);
+        else
+          lv_obj_clear_state(lvobj, LV_STATE_FOCUSED);
         // Defer hide to next LVGL tick so rapid toggle to another field
         // can open its edit before this one is hidden (fixes white-bg race)
         lv_async_call([](void* usr) { ((DigitArea*)usr)->hide(); }, edit);
