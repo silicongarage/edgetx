@@ -138,10 +138,11 @@ static uint32_t getCursorCharIndex(int cursorPos)
         lv_obj_set_style_border_color(lvobj, lv_color_hex(0x0000FF), LV_PART_CURSOR);
         lv_obj_set_style_anim_time(lvobj, DIGITEDIT_CURSOR_BLINK_TIME, LV_PART_CURSOR);
 
-        // Resync textarea buffer — navigation (<< >>) skips the label text update
-        // that + - applies via lv_label_set_text(). Without this resync, LVGL's
-        // internal char-position cache is stale and cursor lands at wrong offset.
-        lv_textarea_set_text(lvobj, m_numEdit->getDisplayVal().c_str());
+        // Refresh label text to force LVGL to recompute char-position geometry.
+        // Navigation (<< >>) skips the lv_label_set_text() call that + - applies,
+        // leaving LVGL's char-position cache stale. Re-setting the label text
+        // triggers the same refresh path as + -, ensuring cursor lands correctly.
+        lv_label_set_text(ta->label, m_numEdit->getDisplayVal().c_str());
 
         lv_textarea_set_cursor_pos(lvobj, charIdx);
       }
@@ -197,14 +198,17 @@ static uint32_t getCursorCharIndex(int cursorPos)
 
         case EVT_VIRTUAL_KEY_DEFAULT:
           value = m_numEdit->vdefault;
+          m_cursorPos = -3;
           break;
 
         case EVT_VIRTUAL_KEY_MAX:
           value = m_numEdit->vmax;
+          m_cursorPos = -3;
           break;
 
         case EVT_VIRTUAL_KEY_MIN:
           value = m_numEdit->vmin;
+          m_cursorPos = -3;
           break;
 
         case EVT_VIRTUAL_KEY_SIGN:
