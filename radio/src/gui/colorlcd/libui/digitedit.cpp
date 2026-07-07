@@ -88,6 +88,59 @@ static uint32_t getCursorCharIndex(int cursorPos)
 
     lv_obj_add_event_cb(lvobj, digitedit_cb, LV_EVENT_KEY, this);
 
+    // Recompute cursor area directly before each draw. lv_label_get_letter_pos
+    // uses cached content_coords for alignment offsets — stale when geometry
+    // changes after set_cursor_pos (e.g. async hide of sibling field). Since
+    // text is fixed-format "+XXXX.XX" with monospaced font, compute cursor x
+    // from text width measurements + alignment offset.
+    lv_obj_add_event_cb(lvobj, [](lv_event_t* e) {
+      lv_obj_t* obj = lv_event_get_current_target(e);
+      lv_textarea_t* ta = (lv_textarea_t*)obj;
+      if(lv_obj_has_flag(obj, LV_OBJ_FLAG_HIDDEN)) return;
+
+      uint32_t cur = ta->cursor.pos;
+      if(cur == 0) return;
+
+      const lv_font_t* font = lv_obj_get_style_text_font(obj, LV_PART_MAIN);
+      lv_coord_t letter_h = lv_font_get_line_height(font);
+
+      const char* txt = lv_label_get_text(ta->label);
+      uint32_t txtLen = _lv_txt_get_encoded_length(txt);
+      if(cur > txtLen) cur = txtLen;
+
+      // Cursor on RIGHT side of char: x = width to (cur+1)
+      lv_coord_t charW = lv_font_get_glyph_width(font, '0', '\0');
+      lv_coord_t xRight = lv_txt_get_width(txt, cur, font, 0, LV_TEXT_FLAG_NONE) + charW;
+
+      // Add alignment offset: text may not start at x=0 within the label
+      lv_obj_update_layout(ta->label);
+      lv_coord_t textW = lv_txt_get_width(txt, _lv_txt_get_encoded_length(txt), font, 0, LV_TEXT_FLAG_NONE);
+      lv_coord_t contentW = lv_obj_get_width(ta->label);
+      lv_coord_t alignOff = 0;
+      lv_text_align_t align = lv_obj_calculate_style_text_align(ta->label, LV_PART_MAIN, txt);
+      if(align == LV_TEXT_ALIGN_CENTER)
+        alignOff = (contentW - textW) / 2;
+      else if(align == LV_TEXT_ALIGN_RIGHT)
+        alignOff = contentW - textW;
+
+      xRight += alignOff;
+
+      lv_coord_t bw = lv_obj_get_style_border_width(obj, LV_PART_CURSOR);
+      lv_coord_t right = lv_obj_get_style_pad_right(obj, LV_PART_CURSOR) + bw;
+      lv_coord_t top = lv_obj_get_style_pad_top(obj, LV_PART_CURSOR) + bw;
+      lv_coord_t bottom = lv_obj_get_style_pad_bottom(obj, LV_PART_CURSOR) + bw;
+
+      uint32_t bytePos = _lv_txt_encoded_get_byte_id(txt, cur);
+      ta->cursor.txt_byte_pos = bytePos;
+      ta->cursor.area.x1 = xRight - charW;
+      ta->cursor.area.y1 = -top;
+      ta->cursor.area.x2 = xRight + right - 1;
+      ta->cursor.area.y2 = letter_h - 1 + bottom;
+
+      lv_obj_set_style_border_side(obj, LV_BORDER_SIDE_RIGHT, LV_PART_CURSOR);
+      lv_obj_set_style_border_width(obj, 4, LV_PART_CURSOR);
+    }, LV_EVENT_DRAW_POST_BEGIN, nullptr);
+
     update();
   }
 
@@ -111,14 +164,10 @@ static uint32_t getCursorCharIndex(int cursorPos)
      void highlightDigit()
      {
        if (lvobj != nullptr) {
-         // Skip when hidden — LVGL cursor geometry is unreliable on invisible objects
-         // and corrupts internal state that persists after show()
-         if (lv_obj_has_flag(lvobj, LV_OBJ_FLAG_HIDDEN))
-           return;
-
-         // Skip when not the focused object — another field owns the cursor
-         if (lv_group_get_focused(lv_group_get_default()) != lvobj)
-           return;
+        // Skip when hidden — LVGL cursor geometry is unreliable on invisible objects
+          // and corrupts internal state that persists after show()
+          if (lv_obj_has_flag(lvobj, LV_OBJ_FLAG_HIDDEN))
+            return;
 
          lv_textarea_t* ta = (lv_textarea_t*)lvobj;
         const char* txt = lv_label_get_text(ta->label);
@@ -133,18 +182,18 @@ static uint32_t getCursorCharIndex(int cursorPos)
         }
 
         // Apply cursor styling every call (each DigitArea has its own lvobj)
-        lv_obj_set_style_bg_opa(lvobj, LV_OPA_TRANSP, LV_PART_CURSOR);
+        // Qualify with LV_STATE_EDITED to override theme's bg_opacity_50 on LV_PART_CURSOR | LV_STATE_EDITED
+        lv_obj_set_style_bg_opa(lvobj, LV_OPA_TRANSP, LV_PART_CURSOR | LV_STATE_EDITED);
         lv_obj_set_style_border_width(lvobj, 4, LV_PART_CURSOR);
         lv_obj_set_style_border_side(lvobj, LV_BORDER_SIDE_RIGHT, LV_PART_CURSOR);
         lv_obj_set_style_border_color(lvobj, lv_color_hex(0x0000FF), LV_PART_CURSOR);
         lv_obj_set_style_anim_time(lvobj, DIGITEDIT_CURSOR_BLINK_TIME, LV_PART_CURSOR);
 
-        // Refresh label text to force LVGL to recompute char-position geometry.
-        // Navigation (<< >>) skips the lv_label_set_text() call that + - applies,
-        // leaving LVGL's char-position cache stale. Re-setting the label text
-        // triggers the same refresh path as + -, ensuring cursor lands correctly.
-        lv_label_set_text(ta->label, m_numEdit->getDisplayVal().c_str());
-
+        // Bypass LVGL's early return in lv_textarea_set_cursor_pos (line 349:
+        // "if ta->cursor.pos == pos return"). Perturbing pos forces refr_cursor_area
+        // to recompute the cursor area with current geometry.
+        lv_textarea_t* taCur = (lv_textarea_t*)lvobj;
+        taCur->cursor.pos = LV_TEXTAREA_CURSOR_LAST;
         lv_textarea_set_cursor_pos(lvobj, charIdx);
       }
     }
@@ -160,11 +209,7 @@ static uint32_t getCursorCharIndex(int cursorPos)
         case EVT_VIRTUAL_KEY_PLUS: {
           value += getCursorStep(m_cursorPos);
           if (value > m_numEdit->vmax) {
-            if (!m_numEdit->m_allowSign) {
-              value = m_numEdit->vmax;
-            } else {
-              value = m_numEdit->vmin;
-            }
+            value = m_numEdit->vmax;
           }
           break;
         }
@@ -172,27 +217,22 @@ static uint32_t getCursorCharIndex(int cursorPos)
         case EVT_VIRTUAL_KEY_MINUS:
           value -= getCursorStep(m_cursorPos);
           if (value < m_numEdit->vmin) {
-            // For scale (allowSign=false): clamp at 0
-            if (!m_numEdit->m_allowSign) {
-              value = m_numEdit->vmin;
-            } else {
-              // For offset: wrap around to max
-              int range = m_numEdit->vmax - m_numEdit->vmin;
-              value = m_numEdit->vmin + ((value - m_numEdit->vmin) % (range + 1));
-            }
+            value = m_numEdit->vmin;
           }
           break;
 
-        case EVT_VIRTUAL_KEY_FORWARD:
-          if (m_cursorPos < -1) {  // >> moves right: tens→ones→tenths→hundredths
-            m_cursorPos++;
+        case EVT_VIRTUAL_KEY_BACKWARD:
+        case EVT_KEY_BREAK(KEY_PAGEUP):
+          if (m_cursorPos > -FP16_MAX_DIGITS) {  // << moves left: hundredths→tenths→ones→tens→hundreds→thousands
+            m_cursorPos--;
             update();
           }
           return;
 
-        case EVT_VIRTUAL_KEY_BACKWARD:
-          if (m_cursorPos > -FP16_MAX_DIGITS) {  // << moves left: hundredths→tenths→ones→tens→hundreds→thousands
-            m_cursorPos--;
+        case EVT_VIRTUAL_KEY_FORWARD:
+        case EVT_KEY_BREAK(KEY_PAGEDN):
+          if (m_cursorPos < -1) {  // >> moves right: tens→ones→tenths→hundredths
+            m_cursorPos++;
             update();
           }
           return;
@@ -287,11 +327,15 @@ static uint32_t getCursorCharIndex(int cursorPos)
     void update()
     {
       if (lvobj != nullptr) {
-        int value = m_numEdit->m_value;
-        if (value != m_lastValue) {
-          lv_textarea_set_text(lvobj, m_numEdit->getDisplayVal().c_str());
-          m_lastValue = value;
-        }
+        // Use lv_textarea_set_text (not lv_label_set_text on ta->label) to
+        // ensure the textarea's full update path runs: string copy, pointer
+        // comparison, placeholder state, LV_EVENT_VALUE_CHANGED, and ext
+        // refresh. Direct label access bypasses this and can leave the
+        // label's char width cache stale across show/hide cycles.
+        std::string text = m_numEdit->getDisplayVal();
+        lv_textarea_set_text(lvobj, text.c_str());
+        lv_obj_update_layout(lvobj);
+        m_lastValue = m_numEdit->m_value;
         highlightDigit();
       }
     }
@@ -376,8 +420,8 @@ void DigitEdit::openEdit()
         if (m_onEdited != nullptr) {
             m_onEdited(m_value);
         }
-        // Update m_value from quantized FP16 so display shows actual persisted value
-        m_value = _getValue();
+        // Update m_value from quantized FP16, clamped to valid range
+         m_value = max(vmin, min(_getValue(), vmax));
         update();
         // If DigitArea still has focus (normal close), restore focus to parent DigitEdit
         // If DigitArea lost focus (field transition), clear stale LV_STATE_FOCUSED to
@@ -395,9 +439,9 @@ void DigitEdit::openEdit()
   edit->setEditMode(true);
   edit->m_cursorPos = -3;  // Reset cursor to ones on every open
 
-  // Initialize m_value from FP16 source (only done once at open)
+    // Initialize m_value from FP16 source, clamped to valid range
   if (!edit->m_lastValueSet) {
-    m_value = _getValue();
+    m_value = max(vmin, min(_getValue(), vmax));
     edit->m_lastValueSet = true;
   }
   edit->update();
@@ -419,7 +463,6 @@ void DigitEdit::openEdit()
       edit->directEdit();
     }
 #else
-    // Simulator: always open keyboard for pointer input
     edit->openKeyboard();
 #endif
 
