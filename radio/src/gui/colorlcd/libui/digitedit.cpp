@@ -88,11 +88,8 @@ static uint32_t getCursorCharIndex(int cursorPos)
 
     lv_obj_add_event_cb(lvobj, digitedit_cb, LV_EVENT_KEY, this);
 
-    // Recompute cursor area directly before each draw. lv_label_get_letter_pos
-    // uses cached content_coords for alignment offsets — stale when geometry
-    // changes after set_cursor_pos (e.g. async hide of sibling field). Since
-    // text is fixed-format "+XXXX.XX" with monospaced font, compute cursor x
-    // from text width measurements + alignment offset.
+    // Recompute cursor area before each draw from first principles.
+    // lv_label_get_letter_pos uses cached content_coords for alignment offsets.
     lv_obj_add_event_cb(lvobj, [](lv_event_t* e) {
       lv_obj_t* obj = lv_event_get_current_target(e);
       lv_textarea_t* ta = (lv_textarea_t*)obj;
@@ -136,9 +133,6 @@ static uint32_t getCursorCharIndex(int cursorPos)
       ta->cursor.area.y1 = -top;
       ta->cursor.area.x2 = xRight + right - 1;
       ta->cursor.area.y2 = letter_h - 1 + bottom;
-
-      lv_obj_set_style_border_side(obj, LV_BORDER_SIDE_RIGHT, LV_PART_CURSOR);
-      lv_obj_set_style_border_width(obj, 4, LV_PART_CURSOR);
     }, LV_EVENT_DRAW_POST_BEGIN, nullptr);
 
     update();
@@ -189,11 +183,6 @@ static uint32_t getCursorCharIndex(int cursorPos)
         lv_obj_set_style_border_color(lvobj, lv_color_hex(0x0000FF), LV_PART_CURSOR);
         lv_obj_set_style_anim_time(lvobj, DIGITEDIT_CURSOR_BLINK_TIME, LV_PART_CURSOR);
 
-        // Bypass LVGL's early return in lv_textarea_set_cursor_pos (line 349:
-        // "if ta->cursor.pos == pos return"). Perturbing pos forces refr_cursor_area
-        // to recompute the cursor area with current geometry.
-        lv_textarea_t* taCur = (lv_textarea_t*)lvobj;
-        taCur->cursor.pos = LV_TEXTAREA_CURSOR_LAST;
         lv_textarea_set_cursor_pos(lvobj, charIdx);
       }
     }
@@ -327,14 +316,11 @@ static uint32_t getCursorCharIndex(int cursorPos)
     void update()
     {
       if (lvobj != nullptr) {
-        // Use lv_textarea_set_text (not lv_label_set_text on ta->label) to
-        // ensure the textarea's full update path runs: string copy, pointer
-        // comparison, placeholder state, LV_EVENT_VALUE_CHANGED, and ext
-        // refresh. Direct label access bypasses this and can leave the
-        // label's char width cache stale across show/hide cycles.
+        // Use lv_textarea_set_text (not lv_label_set_text) to ensure the
+        // textarea's full update path runs: string copy, placeholder state,
+        // LV_EVENT_VALUE_CHANGED, and ext refresh.
         std::string text = m_numEdit->getDisplayVal();
         lv_textarea_set_text(lvobj, text.c_str());
-        lv_obj_update_layout(lvobj);
         m_lastValue = m_numEdit->m_value;
         highlightDigit();
       }
