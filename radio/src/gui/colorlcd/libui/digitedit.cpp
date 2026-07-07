@@ -158,7 +158,6 @@ static void refreshCursorArea(lv_obj_t* obj)
       // Avoids stale LVGL geometry cache from async hide/show cycles.
       lv_obj_add_event_cb(lvobj, [](lv_event_t* e) {
         lv_obj_t* obj = lv_event_get_current_target(e);
-        lv_textarea_t* ta = (lv_textarea_t*)obj;
         if(lv_obj_has_flag(obj, LV_OBJ_FLAG_HIDDEN)) return;
         refreshCursorArea(obj);
       }, LV_EVENT_DRAW_POST_BEGIN, nullptr);
