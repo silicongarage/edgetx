@@ -11,9 +11,9 @@
 
 // Round a float to FP16_DECIMALS decimal places (matching UI display precision)
 // Aligns computation with the values shown in the green FP16 feedback box
-static inline float round2(float f)
+static inline float round3(float f)
 {
-  return (float)((int32_t)(f * 100.0f + (f >= 0 ? 0.5f : -0.5f))) / 100.0f;
+  return (float)((int32_t)(f * 1000.0f + (f >= 0 ? 0.5f : -0.5f))) / 1000.0f;
 }
 
 // Round a float toward the nearest int32_t (round-half-away-from-zero)
@@ -116,9 +116,9 @@ static inline float fp16_to_float(uint16_t h)
 // FP16 field ranges and display configuration — change these to update all UI defaults in one place
 // Note: FP16 has ~3 significant digits precision, so e.g. 99.99 may round-trip as ~100.00
 
-constexpr int32_t FP16_SCALE_MIN = 0;          // displayed: +0.00
-constexpr int32_t FP16_SCALE_MAX = 999999;     // displayed: 9999.99
-constexpr int32_t FP16_OFFSET_MIN = -999999;   // displayed: -9999.99
-constexpr int32_t FP16_OFFSET_MAX = 999999;    // displayed: +9999.99
-constexpr int32_t FP16_DECIMALS = 2;           // always 2 decimal places
-constexpr int32_t FP16_INTERNAL_MULTIPLIER = 100; // step value divisor for internal int representation
+constexpr int32_t FP16_SCALE_MIN = 0;          // displayed: +0.000
+constexpr int32_t FP16_SCALE_MAX = 999999;     // displayed: 999.999
+constexpr int32_t FP16_OFFSET_MIN = -999999;   // displayed: -999.999
+constexpr int32_t FP16_OFFSET_MAX = 999999;    // displayed: +999.999
+constexpr int32_t FP16_DECIMALS = 3;           // always 3 decimal places
+constexpr int32_t FP16_INTERNAL_MULTIPLIER = 1000; // step value divisor for internal int representation

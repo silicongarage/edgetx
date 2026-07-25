@@ -25,14 +25,25 @@
   #define DIGITEDIT_CURSOR_BLINK_TIME 400
 #endif
 
-// Cursor positions: -1=hundredths, -2=tenths, -3=ones, -4=tens, -5=hundreds, -6=thousands
-// << goes LEFT (more significant): ones→tens→hundreds→thousands (cursorPos--: -3 to -6)
-// >> goes RIGHT (less significant): thousands→ones→tenths→hundredths (cursorPos++: -6 to -1)
-constexpr int FP16_MAX_DIGITS = 6;
+// Cursor positions (negative = digit significance, -1 = least significant)
+constexpr int CURSOR_THOUSANDTHS = -1;
+constexpr int CURSOR_HUNDREDTHS  = -2;
+constexpr int CURSOR_TENTHS      = -3;
+constexpr int CURSOR_ONES        = -4;  // Default start position
+constexpr int CURSOR_TENS        = -5;
+constexpr int CURSOR_HUNDREDS    = -6;
+constexpr int FP16_MAX_DIGITS    = 6;   // hundreds→thousandths range
+
+// Display format: +000.000 (3 integer + 3 decimal, 9 chars total)
+constexpr int FP16_DECIMAL_PLACES = 3;
+constexpr int FP16_INTEGER_DIGITS = 3;
+
+// Cursor styling
+constexpr int FP16_CURSOR_BAR_WIDTH = 4;
 
 // Lookup tables indexed by cursor position (absolute value of cursorPos)
 static const int cursorStepTable[]   = {0, 1, 10, 100, 1000, 10000, 100000};
-static const int cursorCharIndex[]   = {0, 7, 6, 4, 3, 2, 1};
+static const int cursorCharIndex[]   = {0, 7, 6, 5, 3, 2, 1};
 
 static int getCursorStep(int cursorPos)
 {
@@ -104,8 +115,8 @@ static void refreshCursorArea(lv_obj_t* obj)
     DigitArea(DigitEdit* parent, const rect_t& rect) :
         FormField(parent, rect, etx_textarea_create),
         m_numEdit(parent),
-        m_lastValue(-9999999),
-        m_cursorPos(-3)  // Start at ones position
+         m_lastValue(-9999999),
+          m_cursorPos(CURSOR_ONES)  // Start at ones position
     {
       initAlignment();
       initFocusHandler();
@@ -183,7 +194,7 @@ static void refreshCursorArea(lv_obj_t* obj)
     void applyCursorStyle()
     {
       lv_obj_set_style_bg_opa(lvobj, LV_OPA_TRANSP, LV_PART_CURSOR | LV_STATE_EDITED);
-      lv_obj_set_style_border_width(lvobj, 4, LV_PART_CURSOR);
+      lv_obj_set_style_border_width(lvobj, FP16_CURSOR_BAR_WIDTH, LV_PART_CURSOR);
       lv_obj_set_style_border_side(lvobj, LV_BORDER_SIDE_RIGHT, LV_PART_CURSOR);
       lv_obj_set_style_border_color(lvobj, lv_color_hex(0x0000FF), LV_PART_CURSOR);
       lv_obj_set_style_anim_time(lvobj, DIGITEDIT_CURSOR_BLINK_TIME, LV_PART_CURSOR);
@@ -206,11 +217,11 @@ static void refreshCursorArea(lv_obj_t* obj)
       lv_textarea_set_cursor_pos(lvobj, charIdx);
     }
 
-    // Enter edit mode: reset cursor, enable editing, position cursor
-    void enterEditMode()
-    {
-      m_cursorPos = -3;
-      setEditMode(true);
+     // Enter edit mode: reset cursor, enable editing, position cursor
+     void enterEditMode()
+      {
+        m_cursorPos = CURSOR_ONES;
+       setEditMode(true);
       lv_obj_add_state(lvobj, LV_STATE_EDITED);
       highlightDigit();
     }
@@ -236,8 +247,8 @@ static void refreshCursorArea(lv_obj_t* obj)
 
           case EVT_VIRTUAL_KEY_BACKWARD:
           case EVT_KEY_BREAK(KEY_PAGEUP):
-            // << moves left: hundredths→tenths→ones→tens→hundreds→thousands
-            if (m_cursorPos > -FP16_MAX_DIGITS) {
+            // << moves left: tenths→ones→tens→hundreds
+            if (m_cursorPos > CURSOR_HUNDREDS) {
               m_cursorPos--;
               cursorMoved = true;
             }
@@ -245,27 +256,27 @@ static void refreshCursorArea(lv_obj_t* obj)
 
           case EVT_VIRTUAL_KEY_FORWARD:
           case EVT_KEY_BREAK(KEY_PAGEDN):
-            // >> moves right: tens→ones→tenths→hundredths
-            if (m_cursorPos < -1) {
+            // >> moves right: hundreds→ones→tenths→thousandths
+            if (m_cursorPos < CURSOR_THOUSANDTHS) {
               m_cursorPos++;
               cursorMoved = true;
             }
             break;
 
-          case EVT_VIRTUAL_KEY_DEFAULT:
-            value = m_numEdit->vdefault;
-            m_cursorPos = -3;
-            break;
+            case EVT_VIRTUAL_KEY_DEFAULT:
+              value = m_numEdit->vdefault;
+              m_cursorPos = CURSOR_ONES;
+              break;
 
-          case EVT_VIRTUAL_KEY_MAX:
-            value = m_numEdit->vmax;
-            m_cursorPos = -3;
-            break;
+            case EVT_VIRTUAL_KEY_MAX:
+              value = m_numEdit->vmax;
+              m_cursorPos = CURSOR_ONES;
+              break;
 
-          case EVT_VIRTUAL_KEY_MIN:
-            value = m_numEdit->vmin;
-            m_cursorPos = -3;
-            break;
+            case EVT_VIRTUAL_KEY_MIN:
+              value = m_numEdit->vmin;
+              m_cursorPos = CURSOR_ONES;
+              break;
 
           case EVT_VIRTUAL_KEY_SIGN:
             if (m_numEdit->m_allowSign) {
@@ -349,7 +360,7 @@ static void refreshCursorArea(lv_obj_t* obj)
     DigitEdit* m_numEdit = nullptr;
     bool m_lastValueSet = false;
     int m_lastValue;       // track last displayed value
-    int m_cursorPos = -3;  // cursor position: -1=hundredths, -2=tenths, -3=ones(start), -4=tens, -5=hundreds, -6=thousands
+     int m_cursorPos = CURSOR_ONES;  // cursor position: thousandths→hundreds
 
     void onCancel() override
     {
@@ -441,7 +452,7 @@ void DigitEdit::openEdit()
 
   m_container = edit->getFullScreenWindow();
   edit->setEditMode(true);
-  edit->m_cursorPos = -3;
+   edit->m_cursorPos = CURSOR_ONES;
 
   // Initialize m_value from FP16 source, clamped to valid range
   if (!edit->m_lastValueSet) {
@@ -490,12 +501,12 @@ std::string DigitEdit::getDisplayVal()
 
   // Handle zero case — always show sign for consistent width
   if (value == 0) {
-    return "+0000.00";
+    return "+000.000";  // 3 int + 3 dec, 9 chars
   }
 
   // For scale (allowSign=false), ensure value is always non-negative
   if (!m_allowSign && value < 0) {
-    return "+0000.00";
+    return "+000.000";  // 3 int + 3 dec, 9 chars
   }
 
   int sign = '+';
@@ -504,11 +515,11 @@ std::string DigitEdit::getDisplayVal()
     value = -value;
   }
 
-  int integerPart = value / 100;
-  int decimalPart = abs(value % 100);
+  int integerPart = value / FP16_INTERNAL_MULTIPLIER;
+  int decimalPart = abs(value % FP16_INTERNAL_MULTIPLIER);
 
   char buf[32];
-  snprintf(buf, sizeof(buf), "%c%04d.%02d", sign, integerPart, decimalPart);
+  snprintf(buf, sizeof(buf), "%c%03d.%03d", sign, integerPart, decimalPart);
 
   return buf;
 }

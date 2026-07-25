@@ -462,7 +462,7 @@ class SensorEditWindow : public SubPage
     uint16_t fp16 = float_to_fp16((float)value / FP16_INTERNAL_MULTIPLIER);
     float fpFloat = fp16_to_float(fp16);
     int rounded = (int)(fpFloat * FP16_INTERNAL_MULTIPLIER + (fpFloat >= 0 ? 0.5f : -0.5f));
-    label->setText(formatNumberAsString(rounded, PREC2));
+    label->setText(formatNumberAsString(rounded, PREC3));
   }
 
   void updateSensorParameters()

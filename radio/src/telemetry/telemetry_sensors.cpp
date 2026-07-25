@@ -728,10 +728,10 @@ int32_t TelemetrySensor::getValue(int32_t value, uint8_t unit, uint8_t prec) con
 
   if (type == TELEM_TYPE_CUSTOM) {
     if (useFp16 && fp16.scale) {
-      // FP16 method: round scale/offset to 2 decimals (matching green box display),
+      // FP16 method: round scale/offset to 3 decimals (matching green box display),
       // then round final result to nearest int for "get what you see" consistency
-      float scale = round2(fp16_to_float(fp16.scale));
-      float offset = round2(fp16_to_float(fp16.offset));
+      float scale = round3(fp16_to_float(fp16.scale));
+      float offset = round3(fp16_to_float(fp16.offset));
       int32_t offsetRaw = (int32_t)(offset * power10[this->prec] + (offset >= 0 ? 0.5f : -0.5f));
       value = roundFloatToInt32(value * scale) + offsetRaw;
     } else if (custom.ratio) {
